@@ -4,7 +4,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from .database import Base, SessionLocal, engine
-from .routers import admin, auth, budgets, categories, expenses
+from .routers import admin, auth, budgets, categories, expenses, friends
 from .seed import seed
 
 
@@ -30,6 +30,7 @@ app.include_router(auth.router)
 app.include_router(categories.router)
 app.include_router(expenses.router)
 app.include_router(budgets.router)
+app.include_router(friends.router)
 app.include_router(admin.router)
 
 

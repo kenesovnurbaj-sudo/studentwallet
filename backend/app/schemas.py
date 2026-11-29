@@ -94,3 +94,65 @@ class BudgetSummary(BaseModel):
     percent_used: float
     days_left: int
     daily_limit: float
+
+
+# ---------- Друзья и общие траты ----------
+
+
+class FriendUser(BaseModel):
+    id: int
+    email: str
+    full_name: str
+
+
+class FriendRequest(BaseModel):
+    email: EmailStr
+
+
+class FriendshipUpdate(BaseModel):
+    status: Literal["accepted", "declined"]
+
+
+class FriendshipOut(BaseModel):
+    id: int
+    status: Literal["pending", "accepted", "declined"]
+    # Для заявок: incoming = прислали мне, outgoing = отправил я; для друзей None
+    direction: Literal["incoming", "outgoing"] | None
+    friend: FriendUser
+
+
+class BalanceOut(BaseModel):
+    friendship_id: int
+    friend: FriendUser
+    # > 0: друг должен мне, < 0: я должен другу
+    balance: float
+
+
+class SharedExpenseCreate(BaseModel):
+    amount: float = Field(gt=0)
+    note: str = Field(default="", max_length=255)
+    spent_at: date = Field(default_factory=date.today)
+    payer_id: int | None = None  # None = платил я
+    participant_ids: list[int] = Field(min_length=1, max_length=20)
+    # Категория для своей доли: она попадает в обычные расходы
+    category_id: int
+
+
+class SharedPartOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    user_id: int
+    share_amount: float
+    settled: bool
+
+
+class SharedExpenseOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    payer_id: int
+    created_by_id: int
+    amount: float
+    note: str
+    spent_at: date
+    parts: list[SharedPartOut]

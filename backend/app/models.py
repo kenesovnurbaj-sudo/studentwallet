@@ -1,7 +1,7 @@
-"""Модели БД. Соответствуют ER-диаграмме из StudentWallet_project_plan.md (8 таблиц)."""
+"""Модели БД. Соответствуют ER-диаграмме из StudentWallet_project_plan.md."""
 from datetime import date, datetime
 
-from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Integer, Numeric, String
+from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Integer, Numeric, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .database import Base
@@ -89,7 +89,7 @@ class Notification(Base):
 
 
 class ApiToken(Base):
-    """Токены для Siri/Shortcuts (используются в спринте 5)."""
+    """API-токены (зарезервировано на будущее, сейчас не используется)."""
 
     __tablename__ = "api_tokens"
 
@@ -98,3 +98,50 @@ class ApiToken(Base):
     token_hash: Mapped[str] = mapped_column(String(255))
     label: Mapped[str] = mapped_column(String(60), default="Shortcuts")
     last_used_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+
+
+class Friendship(Base):
+    """Заявка в друзья. user_id отправил заявку, friend_id получил."""
+
+    __tablename__ = "friendships"
+    __table_args__ = (UniqueConstraint("user_id", "friend_id", name="uq_friendship_pair"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    friend_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    status: Mapped[str] = mapped_column(String(10), default="pending")  # pending | accepted
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
+
+    user: Mapped[User] = relationship(foreign_keys=[user_id])
+    friend: Mapped[User] = relationship(foreign_keys=[friend_id])
+
+
+class SharedExpense(Base):
+    """Общая трата: один платит, сумма делится поровну между участниками."""
+
+    __tablename__ = "shared_expenses"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    payer_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    created_by_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    amount: Mapped[float] = mapped_column(Numeric(12, 2))
+    note: Mapped[str] = mapped_column(String(255), default="")
+    spent_at: Mapped[date] = mapped_column(Date, default=date.today)
+
+    parts: Mapped[list["SharedExpensePart"]] = relationship(
+        back_populates="shared_expense", cascade="all, delete-orphan", order_by="SharedExpensePart.id"
+    )
+
+
+class SharedExpensePart(Base):
+    """Доля участника. settled = долг по этой доле закрыт (у плательщика всегда True)."""
+
+    __tablename__ = "shared_expense_parts"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    shared_expense_id: Mapped[int] = mapped_column(ForeignKey("shared_expenses.id"), index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    share_amount: Mapped[float] = mapped_column(Numeric(12, 2))
+    settled: Mapped[bool] = mapped_column(Boolean, default=False)
+
+    shared_expense: Mapped[SharedExpense] = relationship(back_populates="parts")
