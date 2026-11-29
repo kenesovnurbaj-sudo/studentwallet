@@ -25,11 +25,39 @@ const KNOWN_ERRORS = {
   'Unknown category': 'Выбрана неизвестная категория',
   'Not authenticated': 'Войдите в аккаунт',
   'Invalid or expired token': 'Сессия закончилась. Войдите снова',
+  'No budget set for this month': 'Бюджет на этот месяц не задан',
+  'User not found': 'Пользователь с таким email не зарегистрирован',
+  'Cannot add yourself': 'Нельзя добавить в друзья самого себя',
+  'Already friends': 'Вы уже друзья',
+  'Friend request already sent': 'Заявка уже отправлена, ждём ответа',
+  'Only incoming requests can be answered': 'Ответить можно только на входящую заявку',
+  'Friendship not found': 'Друг не найден. Обновите страницу',
+  'Not friends yet': 'Заявка ещё не принята',
+  'Settle debts first': 'Сначала рассчитайтесь: между вами есть долг',
+  'Payer must be you or your friend': 'Платить может только вы или ваш друг',
+  'Participants must be your friends': 'Делить можно только с друзьями',
+  'If a friend paid, split only between you and them':
+    'Если платил друг, делите только между собой и им',
+  'Add at least one friend': 'Выберите хотя бы одного друга',
+}
+
+// Понятный текст для ошибки проверки полей (422) по имени поля
+const FIELD_ERRORS = {
+  password: 'Пароль должен быть не короче 8 символов',
+  email: 'Введите корректный email',
+  amount: 'Сумма должна быть больше нуля',
+  limit_amount: 'Лимит должен быть больше нуля',
+  participant_ids: 'Выберите участников',
+  name: 'Введите название',
+  spent_at: 'Проверьте дату',
 }
 
 function errorText(data, status) {
-  if (status === 422) return 'Проверьте поля: пароль не короче 8 символов, сумма больше нуля'
   const detail = data && data.detail
+  if (status === 422) {
+    const field = Array.isArray(detail) && detail[0]?.loc?.[detail[0].loc.length - 1]
+    return FIELD_ERRORS[field] || 'Проверьте правильность заполнения полей'
+  }
   if (typeof detail === 'string') return KNOWN_ERRORS[detail] || detail
   if (status >= 500) return 'Ошибка сервера. Попробуйте ещё раз'
   return 'Не удалось выполнить запрос'
@@ -87,5 +115,14 @@ export const api = {
   deleteExpense: (id) => request(`/expenses/${id}`, { method: 'DELETE' }),
   budgets: (month) => request(`/budgets?month=${encodeURIComponent(month)}`),
   setBudget: (data) => request('/budgets', { method: 'PUT', body: data }),
+  // Друзья и общие траты
+  friends: () => request('/friends'),
+  addFriend: (email) => request('/friends', { method: 'POST', body: { email } }),
+  answerFriend: (id, status) => request(`/friends/${id}`, { method: 'PATCH', body: { status } }),
+  removeFriend: (id) => request(`/friends/${id}`, { method: 'DELETE' }),
+  balances: () => request('/friends/balances'),
+  settle: (id) => request(`/friends/${id}/settle`, { method: 'POST' }),
+  sharedExpenses: () => request('/shared-expenses'),
+  addSharedExpense: (data) => request('/shared-expenses', { method: 'POST', body: data }),
   summary: (month) => request(`/budget/summary?month=${encodeURIComponent(month)}`),
 }

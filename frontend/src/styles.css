@@ -831,6 +831,102 @@ body.no-scroll {
   color: var(--error-text);
 }
 
+/* ---------- Друзья ---------- */
+
+.page-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.page-head .primary {
+  height: 42px;
+  padding: 0 16px;
+}
+
+.card.attention {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px #e8ebff;
+}
+
+.stats.two {
+  grid-template-columns: repeat(2, 1fr);
+  margin: 0 0 16px;
+}
+
+.card.attention + .stats {
+  margin-top: 16px;
+}
+
+.avatar-sm {
+  background: var(--ink);
+  color: #fff;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.avatar-sm.muted {
+  background: #e4e8f1;
+  color: var(--muted);
+}
+
+.row-sub.plus {
+  color: #0b7a58;
+  font-weight: 500;
+}
+
+.row-sub.minus {
+  color: var(--error-text);
+  font-weight: 500;
+}
+
+.row-buttons {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.primary.small {
+  height: 40px;
+  padding: 0 14px;
+  font-size: 0.92rem;
+}
+
+.row-amount-col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  flex-shrink: 0;
+  text-align: right;
+}
+
+.add-friend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.add-friend .grow {
+  flex: 1;
+  min-width: 0;
+}
+
+.add-friend .error {
+  flex-basis: 100%;
+}
+
+.hint {
+  margin-top: 8px;
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+
+.chip:disabled {
+  opacity: 1;
+}
+
 /* ---------- Месяц ---------- */
 
 .month-nav {
@@ -1218,6 +1314,10 @@ body.no-scroll {
 
   .limit-adder button {
     grid-column: 1 / -1;
+  }
+
+  .row-buttons {
+    flex-direction: column;
   }
 
   .creator .row {
