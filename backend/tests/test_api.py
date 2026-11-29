@@ -154,3 +154,17 @@ def test_admin_can_list_and_block_users(client, admin_headers):
 
     r = client.post("/api/auth/login", json={"email": "s@example.com", "password": "password123"})
     assert r.status_code == 403
+
+
+def test_expenses_limit_returns_latest(client, auth_headers):
+    cat = first_category_id(client, auth_headers)
+    for day in range(1, 8):
+        client.post(
+            "/api/expenses",
+            headers=auth_headers,
+            json={"amount": day, "category_id": cat, "spent_at": f"2026-11-0{day}"},
+        )
+    r = client.get("/api/expenses?limit=5", headers=auth_headers)
+    assert r.status_code == 200
+    assert [e["amount"] for e in r.json()] == [7, 6, 5, 4, 3]
+    assert client.get("/api/expenses?limit=0", headers=auth_headers).status_code == 422

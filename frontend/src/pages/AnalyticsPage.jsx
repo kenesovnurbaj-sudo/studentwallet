@@ -5,86 +5,126 @@ import { useApp } from '../components/AppContext.jsx'
 import MonthSwitcher from '../components/MonthSwitcher.jsx'
 import useMonthData from '../components/useMonthData.js'
 
+// Аналитика за месяц (US-11): итоги, расходы по категориям, график по дням,
+// лимиты по категориям с предупреждениями на 80% и 100% (US-8, US-10).
+// Всё считается на клиенте из списка записей месяца.
 export default function AnalyticsPage() {
-  const { month, categories, notifyChanged } = useApp()
-  const { expenses, budgets, error } = useMonthData(month, { expenses: true, budgets: true })
+  const { month, categories, notifyChanged, toast } = useApp()
+  const { expenses, budgets, loading, error } = useMonthData(month, { expenses: true, budgets: true })
+
+  const spentOnly = expenses.filter((e) => e.type === 'expense')
+  const totalSpent = spentOnly.reduce((s, e) => s + e.amount, 0)
+  const totalIncome = expenses.filter((e) => e.type === 'income').reduce((s, e) => s + e.amount, 0)
+  const balance = totalIncome - totalSpent
+
+  const sums = {}
+  for (const e of spentOnly) sums[e.category_id] = (sums[e.category_id] || 0) + e.amount
+
+  const shares = categories
+    .filter((c) => sums[c.id])
+    .map((c) => ({ ...c, spent: sums[c.id] }))
+    .sort((a, b) => b.spent - a.spent)
+
+  const byDay = Array(daysInMonth(month)).fill(0)
+  for (const e of spentOnly) byDay[Number(e.spent_at.slice(8, 10)) - 1] += e.amount
+
+  const limits = budgets
+    .filter((b) => b.category_id !== null)
+    .map((b) => {
+      const cat = categories.find((c) => c.id === b.category_id)
+      return cat ? { ...cat, limit: b.limit_amount, spent: sums[cat.id] || 0 } : null
+    })
+    .filter(Boolean)
+    .sort((a, b) => b.spent / b.limit - a.spent / a.limit)
+
+  function limitSaved() {
+    notifyChanged()
+    toast('Лимит сохранён')
+  }
+
   return (
     <>
       <h1 className="page-title">Аналитика</h1>
       <MonthSwitcher />
-      {error && <p className="error banner" role="alert">{error}</p>}
-      <Analytics
-        expenses={expenses}
-        categories={categories}
-        budgets={budgets}
-        month={month}
-        onBudgetSaved={notifyChanged}
-      />
-    </>
-  )
-}
-
-// Аналитика за месяц (US-11): итоги, траты по категориям с лимитами, траты по дням.
-// Всё считается на клиенте из списка записей месяца.
-function Analytics({ expenses, categories, budgets, month, onBudgetSaved }) {
-  const spentOnly = expenses.filter((e) => e.type === 'expense')
-  const totalSpent = spentOnly.reduce((s, e) => s + e.amount, 0)
-  const totalIncome = expenses.filter((e) => e.type === 'income').reduce((s, e) => s + e.amount, 0)
-
-  const limits = Object.fromEntries(
-    budgets.filter((b) => b.category_id !== null).map((b) => [b.category_id, b.limit_amount]),
-  )
-
-  const sums = {}
-  for (const e of spentOnly) sums[e.category_id] = (sums[e.category_id] || 0) + e.amount
-  // Показываем категории с тратами и категории с заданным лимитом
-  const rows = categories
-    .filter((c) => sums[c.id] || limits[c.id])
-    .map((c) => ({ ...c, spent: sums[c.id] || 0, limit: limits[c.id] }))
-    .sort((a, b) => b.spent - a.spent)
-  const max = Math.max(1, ...rows.map((r) => Math.max(r.spent, r.limit || 0)))
-
-  const days = daysInMonth(month)
-  const byDay = Array(days).fill(0)
-  for (const e of spentOnly) byDay[Number(e.spent_at.slice(8, 10)) - 1] += e.amount
-
-  return (
-    <section className="block">
-      <h2>Аналитика</h2>
-
-      <div className="stats">
-        <Stat label="Расходы" value={money(totalSpent)} />
-        <Stat label="Доходы" value={money(totalIncome)} tone="plus" />
-        <Stat
-          label="Баланс"
-          value={`${totalIncome - totalSpent >= 0 ? '+' : '−'}${money(Math.abs(totalIncome - totalSpent))}`}
-          tone={totalIncome - totalSpent >= 0 ? 'plus' : 'minus'}
-        />
-      </div>
-
-      {rows.length === 0 ? (
-        <p className="empty">Когда появятся траты, здесь будет видно, на что уходят деньги.</p>
-      ) : (
-        <>
-          <h3 className="sub-title">По категориям</h3>
-          <ul className="cat-bars">
-            {rows.map((r) => (
-              <CategoryRow
-                key={r.id}
-                row={r}
-                share={totalSpent ? Math.round((r.spent / totalSpent) * 100) : 0}
-                max={max}
-                month={month}
-                onSaved={onBudgetSaved}
-              />
-            ))}
-          </ul>
-
-          <h3 className="sub-title">По дням</h3>
-          <DailyChart byDay={byDay} month={month} />
-        </>
+      {error && (
+        <p className="error banner" role="alert">
+          {error}
+        </p>
       )}
-    </section>
+
+      {loading ? (
+        <p className="empty" aria-busy="true">
+          Считаем…
+        </p>
+      ) : (
+        <div className="analytics">
+          <div className="stats">
+            <Stat label="Расходы" value={money(totalSpent)} />
+            <Stat label="Доходы" value={money(totalIncome)} tone="plus" />
+            <Stat
+              label="Баланс"
+              value={`${balance >= 0 ? '+' : '−'}${money(Math.abs(balance))}`}
+              tone={balance >= 0 ? 'plus' : 'minus'}
+            />
+          </div>
+
+          <section className="card">
+            <h2>Расходы по категориям</h2>
+            {shares.length === 0 ? (
+              <p className="empty">В этом месяце расходов нет.</p>
+            ) : (
+              <ul className="cat-bars">
+                {shares.map((r) => {
+                  const share = Math.round((r.spent / totalSpent) * 100)
+                  return (
+                    <li key={r.id} className="cat-row">
+                      <div className="cat-line">
+                        <span className="cat-name">
+                          <span aria-hidden="true">{r.icon}</span> {r.name}
+                          <span className="cat-share">{share}%</span>
+                        </span>
+                        <span className="cat-sum">{money(r.spent)}</span>
+                      </div>
+                      <div className="cat-track">
+                        <div className="cat-fill" style={{ width: `${(r.spent / shares[0].spent) * 100}%` }} />
+                      </div>
+                    </li>
+                  )
+                })}
+              </ul>
+            )}
+          </section>
+
+          <section className="card">
+            <h2>По дням</h2>
+            {spentOnly.length === 0 ? (
+              <p className="empty">Нет данных для графика.</p>
+            ) : (
+              <DailyChart byDay={byDay} month={month} />
+            )}
+          </section>
+
+          <section className="card">
+            <h2>Лимиты по категориям</h2>
+            {limits.length === 0 && (
+              <p className="empty">
+                Задайте лимит на категорию, и здесь появится предупреждение, когда потрачено 80% и 100%.
+              </p>
+            )}
+            <ul className="cat-bars">
+              {limits.map((r) => (
+                <LimitRow key={r.id} row={r} month={month} onSaved={limitSaved} />
+              ))}
+            </ul>
+            <LimitAdder
+              month={month}
+              categories={categories.filter((c) => !limits.some((l) => l.id === c.id))}
+              onSaved={limitSaved}
+            />
+          </section>
+        </div>
+      )}
+    </>
   )
 }
 
@@ -97,19 +137,21 @@ function Stat({ label, value, tone }) {
   )
 }
 
-function CategoryRow({ row, share, max, month, onSaved }) {
+const parseAmount = (v) => Number(String(v).replace(',', '.'))
+
+function LimitRow({ row, month, onSaved }) {
   const [editing, setEditing] = useState(false)
-  const [value, setValue] = useState(row.limit ? String(row.limit) : '')
+  const [value, setValue] = useState(String(row.limit))
   const [error, setError] = useState('')
 
-  const percent = row.limit ? (row.spent / row.limit) * 100 : null
-  const state = percent === null ? '' : percent >= 100 ? 'bad' : percent >= 80 ? 'warn' : 'ok'
+  const percent = (row.spent / row.limit) * 100
+  const state = percent >= 100 ? 'bad' : percent >= 80 ? 'warn' : 'ok'
 
   async function save(e) {
     e.preventDefault()
-    const amount = Number(value.replace(',', '.'))
+    const amount = parseAmount(value)
     if (!amount || amount <= 0) {
-      setError('Сумма больше нуля')
+      setError('Введите сумму больше нуля')
       return
     }
     try {
@@ -127,19 +169,30 @@ function CategoryRow({ row, share, max, month, onSaved }) {
       <div className="cat-line">
         <span className="cat-name">
           <span aria-hidden="true">{row.icon}</span> {row.name}
-          <span className="cat-share">{share}%</span>
+          <span className="cat-share">{Math.round(percent)}%</span>
         </span>
         <span className="cat-sum">
           {money(row.spent)}
-          {row.limit ? <span className="cat-limit"> из {money(row.limit)}</span> : null}
+          <span className="cat-limit"> из {money(row.limit)}</span>
         </span>
       </div>
-      <div className="cat-track">
-        <div className={`cat-fill ${state}`} style={{ width: `${(row.spent / max) * 100}%` }} />
-        {row.limit ? (
-          <span className="cat-mark" style={{ left: `${(row.limit / max) * 100}%` }} title="Лимит" />
-        ) : null}
+      <div
+        className="cat-track"
+        role="progressbar"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={Math.min(100, Math.round(percent))}
+        aria-label={`Лимит «${row.name}»`}
+      >
+        <div className={`cat-fill ${state}`} style={{ width: `${Math.min(percent, 100)}%` }} />
+        <span className="cat-mark" style={{ left: '80%' }} aria-hidden="true" />
       </div>
+      {state === 'warn' && <p className="cat-alert warn">Потрачено больше 80% лимита</p>}
+      {state === 'bad' && (
+        <p className="cat-alert bad">
+          Лимит превышен{row.spent > row.limit ? ` на ${money(row.spent - row.limit)}` : ''}
+        </p>
+      )}
       {editing ? (
         <form className="limit-form" onSubmit={save}>
           <input
@@ -147,8 +200,7 @@ function CategoryRow({ row, share, max, month, onSaved }) {
             inputMode="decimal"
             value={value}
             onChange={(e) => setValue(e.target.value.replace(/[^\d.,]/g, ''))}
-            placeholder="Лимит, ₸"
-            aria-label={`Лимит на категорию ${row.name}`}
+            aria-label={`Новый лимит на категорию ${row.name}`}
           />
           <button className="secondary small" type="submit">
             Сохранить
@@ -160,12 +212,72 @@ function CategoryRow({ row, share, max, month, onSaved }) {
         </form>
       ) : (
         <button className="link tiny" type="button" onClick={() => setEditing(true)}>
-          {row.limit ? 'Изменить лимит' : 'Задать лимит'}
+          Изменить лимит
         </button>
       )}
-      {state === 'warn' && <p className="cat-alert warn">Потрачено больше 80% лимита</p>}
-      {state === 'bad' && <p className="cat-alert bad">Лимит категории превышен</p>}
     </li>
+  )
+}
+
+function LimitAdder({ month, categories, onSaved }) {
+  const [categoryId, setCategoryId] = useState('')
+  const [value, setValue] = useState('')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  if (!categories.length) return null
+
+  async function save(e) {
+    e.preventDefault()
+    const amount = parseAmount(value)
+    if (!categoryId) {
+      setError('Выберите категорию')
+      return
+    }
+    if (!amount || amount <= 0) {
+      setError('Введите сумму больше нуля')
+      return
+    }
+    setBusy(true)
+    try {
+      await api.setBudget({ month, limit_amount: amount, category_id: Number(categoryId) })
+      setCategoryId('')
+      setValue('')
+      setError('')
+      onSaved()
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <form className="limit-adder" onSubmit={save}>
+      <select value={categoryId} onChange={(e) => setCategoryId(e.target.value)} aria-label="Категория">
+        <option value="">Категория…</option>
+        {categories.map((c) => (
+          <option key={c.id} value={c.id}>
+            {c.icon} {c.name}
+          </option>
+        ))}
+      </select>
+      <input
+        inputMode="decimal"
+        value={value}
+        onChange={(e) => setValue(e.target.value.replace(/[^\d.,]/g, ''))}
+        placeholder="Лимит, ₸"
+        aria-label="Лимит, ₸"
+      />
+      <button className="secondary" type="submit" disabled={busy}>
+        Задать лимит
+      </button>
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
+    </form>
   )
 }
 
@@ -176,6 +288,8 @@ function DailyChart({ byDay, month }) {
   const W = 100 / byDay.length
   const H = 120
   const peakDay = byDay.indexOf(max) + 1
+  const activeDays = byDay.filter(Boolean).length
+  const avg = activeDays ? byDay.reduce((a, b) => a + b, 0) / activeDays : 0
 
   return (
     <figure className="daily">
@@ -187,13 +301,14 @@ function DailyChart({ byDay, month }) {
       >
         {byDay.map((v, i) => {
           const h = max ? (v / max) * (H - 4) : 0
+          const height = Math.max(h, v ? 2 : 0.8)
           return (
             <rect
               key={i}
               x={i * W + W * 0.15}
-              y={H - Math.max(h, v ? 2 : 0.8)}
+              y={H - height}
               width={W * 0.7}
-              height={Math.max(h, v ? 2 : 0.8)}
+              height={height}
               rx={0.6}
               className={i === todayIndex ? 'today' : v ? '' : 'zero'}
             >
@@ -202,10 +317,13 @@ function DailyChart({ byDay, month }) {
           )
         })}
       </svg>
-      <figcaption className="daily-axis">
+      <div className="daily-axis" aria-hidden="true">
         <span>1</span>
         <span>{Math.ceil(byDay.length / 2)}</span>
         <span>{byDay.length}</span>
+      </div>
+      <figcaption className="daily-note">
+        Больше всего {peakDay}-го: {money(max)}. В среднем {money(Math.round(avg))} в день с тратами.
       </figcaption>
     </figure>
   )

@@ -119,7 +119,7 @@ function Meter({ percent }) {
   )
 }
 
-function BudgetForm({ month, initial, onSaved, onCancel }) {
+export function BudgetForm({ month, initial, onSaved, onCancel, light = false }) {
   const [value, setValue] = useState(initial === '' ? '' : String(initial))
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -127,7 +127,7 @@ function BudgetForm({ month, initial, onSaved, onCancel }) {
   async function submit(e) {
     e.preventDefault()
     setError('')
-    const amount = Number(value)
+    const amount = Number(String(value).replace(',', '.'))
     if (!amount || amount <= 0) {
       setError('Введите сумму больше нуля')
       return
@@ -144,7 +144,7 @@ function BudgetForm({ month, initial, onSaved, onCancel }) {
   }
 
   return (
-    <form className="budget-form" onSubmit={submit}>
+    <form className={`budget-form ${light ? 'on-light' : ''}`} onSubmit={submit}>
       <label>
         Лимит на месяц, ₸
         <input
@@ -159,17 +159,17 @@ function BudgetForm({ month, initial, onSaved, onCancel }) {
         />
       </label>
       <div className="row">
-        <button className="primary light" type="submit" disabled={busy}>
+        <button className={light ? 'primary' : 'primary light'} type="submit" disabled={busy}>
           {busy ? 'Сохраняем…' : 'Сохранить бюджет'}
         </button>
         {onCancel && (
-          <button className="link light" type="button" onClick={onCancel}>
+          <button className={light ? 'link' : 'link light'} type="button" onClick={onCancel}>
             Отмена
           </button>
         )}
       </div>
       {error && (
-        <p className="error on-dark" role="alert">
+        <p className={light ? 'error' : 'error on-dark'} role="alert">
           {error}
         </p>
       )}

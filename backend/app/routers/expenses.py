@@ -1,6 +1,6 @@
 from datetime import date
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
@@ -36,6 +36,7 @@ def list_expenses(
     date_from: date | None = None,
     date_to: date | None = None,
     category_id: int | None = None,
+    limit: int | None = Query(default=None, ge=1, le=500),
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
@@ -46,7 +47,10 @@ def list_expenses(
         query = query.filter(Expense.spent_at <= date_to)
     if category_id:
         query = query.filter(Expense.category_id == category_id)
-    return query.order_by(Expense.spent_at.desc(), Expense.id.desc()).all()
+    query = query.order_by(Expense.spent_at.desc(), Expense.id.desc())
+    if limit:
+        query = query.limit(limit)
+    return query.all()
 
 
 @router.post("", response_model=ExpenseOut, status_code=201)

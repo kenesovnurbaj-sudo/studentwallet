@@ -169,7 +169,7 @@ export default function ExpenseForm({
 const ICONS = ['🛒', '☕', '🏠', '💊', '🎁', '👕', '✂️', '🏋️', '🐾', '💡']
 
 // Мини-форма «своя категория». Не <form>, потому что вложенные формы в HTML запрещены.
-function CategoryCreator({ onCreated, onCancel }) {
+export function CategoryCreator({ onCreated, onCancel }) {
   const [name, setName] = useState('')
   const [icon, setIcon] = useState(ICONS[0])
   const [error, setError] = useState('')
