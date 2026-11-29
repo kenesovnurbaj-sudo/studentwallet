@@ -63,8 +63,8 @@ export default function AnalyticsPage() {
             <Stat label="Доходы" value={money(totalIncome)} tone="plus" />
             <Stat
               label="Баланс"
-              value={`${balance >= 0 ? '+' : '−'}${money(Math.abs(balance))}`}
-              tone={balance >= 0 ? 'plus' : 'minus'}
+              value={`${balance > 0 ? '+' : balance < 0 ? '−' : ''}${money(Math.abs(balance))}`}
+              tone={balance > 0 ? 'plus' : balance < 0 ? 'minus' : ''}
             />
           </div>
 

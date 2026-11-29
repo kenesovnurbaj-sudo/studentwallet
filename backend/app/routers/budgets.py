@@ -66,7 +66,7 @@ def budget_summary(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    """Остаток общего бюджета месяца и дневной лимит. Этот эндпоинт вызывает Siri/Shortcuts."""
+    """Остаток общего бюджета месяца и дневной лимит (блок «Можно потратить сегодня»)."""
     budget = (
         db.query(Budget)
         .filter(Budget.user_id == user.id, Budget.month == month, Budget.category_id.is_(None))
