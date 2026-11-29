@@ -23,3 +23,40 @@ export function daysWord(n) {
   if (last >= 2 && last <= 4) return 'дня'
   return 'дней'
 }
+
+// Сдвиг месяца: shiftMonth('2026-01', -1) → '2025-12'
+export function shiftMonth(month, delta) {
+  const [y, m] = month.split('-').map(Number)
+  const d = new Date(y, m - 1 + delta, 1)
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
+}
+
+export function daysInMonth(month) {
+  const [y, m] = month.split('-').map(Number)
+  return new Date(y, m, 0).getDate()
+}
+
+// Первый и последний день месяца в формате ГГГГ-ММ-ДД
+export function monthBounds(month) {
+  return [`${month}-01`, `${month}-${String(daysInMonth(month)).padStart(2, '0')}`]
+}
+
+// «ноябрь 2026» → «Ноябрь 2026»
+export const capitalize = (s) => s.charAt(0).toUpperCase() + s.slice(1)
+
+// Скачивание CSV, который корректно открывается в Excel (BOM + точка с запятой)
+export function downloadCSV(filename, rows) {
+  const escape = (v) => {
+    const s = String(v ?? '')
+    return /[";\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
+  }
+  const text = '﻿' + rows.map((r) => r.map(escape).join(';')).join('\r\n')
+  const url = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }))
+  const a = document.createElement('a')
+  a.href = url
+  a.download = filename
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  URL.revokeObjectURL(url)
+}

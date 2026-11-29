@@ -1,15 +1,20 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { api } from './api.js'
 import { todayISO } from './format.js'
 
-export default function ExpenseForm({ categories, onAdded }) {
-  const [type, setType] = useState('expense')
-  const [amount, setAmount] = useState('')
-  const [categoryId, setCategoryId] = useState('')
-  const [note, setNote] = useState('')
-  const [date, setDate] = useState(todayISO())
+// Форма новой записи или редактирования существующей.
+// initial: запись для редактирования (если нет — создаём новую).
+export default function ExpenseForm({ categories, initial, defaultDate, onSaved, onCancel, onCategoryCreated }) {
+  const editing = Boolean(initial)
+  const [type, setType] = useState(initial ? initial.type : 'expense')
+  const [amount, setAmount] = useState(initial ? String(initial.amount) : '')
+  const [categoryId, setCategoryId] = useState(initial ? String(initial.category_id) : '')
+  const [note, setNote] = useState(initial ? initial.note : '')
+  const [date, setDate] = useState(initial ? initial.spent_at : defaultDate || todayISO())
+  const [creating, setCreating] = useState(false)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const amountRef = useRef(null)
 
   // Когда категории загрузились, выбираем первую по умолчанию
   useEffect(() => {
@@ -19,24 +24,29 @@ export default function ExpenseForm({ categories, onAdded }) {
   async function submit(e) {
     e.preventDefault()
     setError('')
-    const value = Number(amount)
+    const value = Number(String(amount).replace(',', '.'))
     if (!value || value <= 0) {
       setError('Введите сумму больше нуля')
       return
     }
+    const data = {
+      amount: value,
+      category_id: Number(categoryId),
+      type,
+      note: note.trim(),
+      spent_at: date,
+    }
     setBusy(true)
     try {
-      await api.addExpense({
-        amount: value,
-        category_id: Number(categoryId),
-        type,
-        note: note.trim(),
-        spent_at: date,
-        source: 'web',
-      })
-      setAmount('')
-      setNote('')
-      onAdded()
+      if (editing) {
+        await api.updateExpense(initial.id, data)
+      } else {
+        await api.addExpense({ ...data, source: 'web' })
+        setAmount('')
+        setNote('')
+        amountRef.current?.focus()
+      }
+      onSaved()
     } catch (err) {
       setError(err.message)
     } finally {
@@ -44,81 +54,180 @@ export default function ExpenseForm({ categories, onAdded }) {
     }
   }
 
+  async function handleCreated(category) {
+    setCreating(false)
+    await onCategoryCreated(category)
+    setCategoryId(String(category.id))
+  }
+
   return (
-    <section className="block">
-      <h2>Новая запись</h2>
-      <form className="expense-form" onSubmit={submit}>
-        <div className="segmented" role="group" aria-label="Тип записи">
-          <button
-            type="button"
-            className={type === 'expense' ? 'on' : ''}
-            aria-pressed={type === 'expense'}
-            onClick={() => setType('expense')}
-          >
-            Расход
-          </button>
-          <button
-            type="button"
-            className={type === 'income' ? 'on' : ''}
-            aria-pressed={type === 'income'}
-            onClick={() => setType('income')}
-          >
-            Доход
-          </button>
-        </div>
-
-        <div className="grid-2">
-          <label>
-            Сумма, ₸
-            <input
-              type="number"
-              inputMode="decimal"
-              min="1"
-              step="any"
-              required
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-              placeholder="1500"
-            />
-          </label>
-          <label>
-            Категория
-            <select value={categoryId} onChange={(e) => setCategoryId(e.target.value)} required>
-              {categories.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.icon} {c.name}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-
-        <div className="grid-2">
-          <label>
-            Комментарий
-            <input
-              value={note}
-              maxLength={255}
-              onChange={(e) => setNote(e.target.value)}
-              placeholder="Например, обед"
-            />
-          </label>
-          <label>
-            Дата
-            <input type="date" required value={date} onChange={(e) => setDate(e.target.value)} />
-          </label>
-        </div>
-
-        {error && (
-          <p className="error" role="alert">
-            {error}
-          </p>
-        )}
-
-        <button className="primary" type="submit" disabled={busy || !categoryId}>
-          {busy ? 'Сохраняем…' : 'Добавить'}
+    <form className={`expense-form ${editing ? 'compact' : ''}`} onSubmit={submit}>
+      <div className="segmented" role="group" aria-label="Тип записи">
+        <button
+          type="button"
+          className={type === 'expense' ? 'on' : ''}
+          aria-pressed={type === 'expense'}
+          onClick={() => setType('expense')}
+        >
+          Расход
         </button>
-      </form>
-    </section>
+        <button
+          type="button"
+          className={type === 'income' ? 'on' : ''}
+          aria-pressed={type === 'income'}
+          onClick={() => setType('income')}
+        >
+          Доход
+        </button>
+      </div>
+
+      <label>
+        Сумма, ₸
+        <input
+          ref={amountRef}
+          className="amount-input"
+          type="text"
+          inputMode="decimal"
+          required
+          autoFocus={editing}
+          value={amount}
+          onChange={(e) => setAmount(e.target.value.replace(/[^\d.,]/g, ''))}
+          placeholder="1500"
+        />
+      </label>
+
+      <fieldset className="chips-field">
+        <legend>Категория</legend>
+        <div className="chips">
+          {categories.map((c) => {
+            const on = String(c.id) === categoryId
+            return (
+              <button
+                key={c.id}
+                type="button"
+                className={`chip ${on ? 'on' : ''}`}
+                aria-pressed={on}
+                onClick={() => setCategoryId(String(c.id))}
+              >
+                <span aria-hidden="true">{c.icon || '•'}</span> {c.name}
+              </button>
+            )
+          })}
+          {!editing && !creating && (
+            <button type="button" className="chip add" onClick={() => setCreating(true)}>
+              + Своя
+            </button>
+          )}
+        </div>
+        {creating && <CategoryCreator onCreated={handleCreated} onCancel={() => setCreating(false)} />}
+      </fieldset>
+
+      <div className="grid-2">
+        <label>
+          Комментарий
+          <input
+            value={note}
+            maxLength={255}
+            onChange={(e) => setNote(e.target.value)}
+            placeholder={type === 'income' ? 'Например, стипендия' : 'Например, обед'}
+          />
+        </label>
+        <label>
+          Дата
+          <input type="date" required value={date} onChange={(e) => setDate(e.target.value)} />
+        </label>
+      </div>
+
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
+
+      <div className="row">
+        <button className="primary" type="submit" disabled={busy || !categoryId}>
+          {busy ? 'Сохраняем…' : editing ? 'Сохранить' : 'Добавить'}
+        </button>
+        {onCancel && (
+          <button className="link" type="button" onClick={onCancel}>
+            Отмена
+          </button>
+        )}
+      </div>
+    </form>
+  )
+}
+
+const ICONS = ['🛒', '☕', '🏠', '💊', '🎁', '👕', '✂️', '🏋️', '🐾', '💡']
+
+// Мини-форма «своя категория». Не <form>, потому что вложенные формы в HTML запрещены.
+function CategoryCreator({ onCreated, onCancel }) {
+  const [name, setName] = useState('')
+  const [icon, setIcon] = useState(ICONS[0])
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  async function save() {
+    const trimmed = name.trim()
+    if (!trimmed) {
+      setError('Введите название категории')
+      return
+    }
+    setBusy(true)
+    setError('')
+    try {
+      await onCreated(await api.addCategory({ name: trimmed, icon }))
+    } catch (err) {
+      setError(err.message)
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="creator">
+      <div className="icon-pick" role="group" aria-label="Значок категории">
+        {ICONS.map((i) => (
+          <button
+            key={i}
+            type="button"
+            className={i === icon ? 'on' : ''}
+            aria-pressed={i === icon}
+            aria-label={`Значок ${i}`}
+            onClick={() => setIcon(i)}
+          >
+            {i}
+          </button>
+        ))}
+      </div>
+      <div className="row">
+        <input
+          className="creator-name"
+          autoFocus
+          value={name}
+          maxLength={60}
+          placeholder="Название, например «Кофе»"
+          aria-label="Название новой категории"
+          onChange={(e) => setName(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault()
+              save()
+            }
+            if (e.key === 'Escape') onCancel()
+          }}
+        />
+        <button className="secondary" type="button" onClick={save} disabled={busy}>
+          {busy ? '…' : 'Создать'}
+        </button>
+        <button className="link" type="button" onClick={onCancel}>
+          Отмена
+        </button>
+      </div>
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
+    </div>
   )
 }

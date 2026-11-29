@@ -4,7 +4,7 @@ import { daysWord, money, monthTitle } from './format.js'
 
 // Главный блок: сколько можно потратить сегодня и как расходуется бюджет месяца.
 // summary: undefined = грузится, null = бюджет не задан, объект = данные.
-export default function Hero({ summary, month, onSaved }) {
+export default function Hero({ summary, month, isCurrent = true, onSaved }) {
   const [editing, setEditing] = useState(false)
 
   if (summary === undefined) {
@@ -24,7 +24,9 @@ export default function Hero({ summary, month, onSaved }) {
         </h2>
         <p className="hero-text">
           {summary === null
-            ? 'Тогда здесь появится сумма, которую можно тратить каждый день.'
+            ? isCurrent
+              ? 'Тогда здесь появится сумма, которую можно тратить каждый день.'
+              : 'Для этого месяца лимит не задавали. Можно задать задним числом, чтобы сравнить.'
             : 'Новый лимит заменит текущий.'}
         </p>
         <BudgetForm
@@ -42,9 +44,31 @@ export default function Hero({ summary, month, onSaved }) {
 
   const { limit, spent, remaining, percent_used: percent, days_left: daysLeft, daily_limit: daily } = summary
   const over = remaining < 0
+
+  // Прошедший месяц: показываем итог, а не «можно потратить сегодня»
+  if (!isCurrent) {
+    return (
+      <section className={`hero hero-${over ? 'bad' : 'ok'}`}>
+        <p className="hero-label">Итог месяца</p>
+        <p className="hero-number">{money(spent)}</p>
+        <p className="hero-text">
+          {over
+            ? `Перерасход ${money(Math.abs(remaining))} сверх лимита ${money(limit)}.`
+            : `Уложились в лимит ${money(limit)}, осталось ${money(remaining)}.`}
+        </p>
+        <Meter percent={percent} />
+        <div className="hero-foot">
+          <span>Потрачено {percent}% бюджета</span>
+          <button className="link light" type="button" onClick={() => setEditing(true)}>
+            Изменить лимит
+          </button>
+        </div>
+      </section>
+    )
+  }
+
   const exhausted = remaining <= 0
   const state = exhausted ? 'bad' : percent >= 80 ? 'warn' : 'ok'
-  const fill = Math.min(percent, 100)
 
   return (
     <section className={`hero hero-${state}`}>
@@ -61,17 +85,7 @@ export default function Hero({ summary, month, onSaved }) {
         </p>
       )}
 
-      <div
-        className="meter"
-        role="progressbar"
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={Math.round(fill)}
-        aria-label="Потрачено от бюджета"
-      >
-        <div className="meter-fill" style={{ width: `${fill}%` }} />
-        <span className="meter-tick" style={{ left: '80%' }} aria-hidden="true" />
-      </div>
+      <Meter percent={percent} />
 
       <div className="hero-foot">
         <span>
@@ -85,6 +99,23 @@ export default function Hero({ summary, month, onSaved }) {
       {state === 'warn' && <p className="hero-alert">Вы потратили больше 80% бюджета. Пора притормозить.</p>}
       {state === 'bad' && <p className="hero-alert">Лимит месяца достигнут.</p>}
     </section>
+  )
+}
+
+function Meter({ percent }) {
+  const fill = Math.min(percent, 100)
+  return (
+    <div
+      className="meter"
+      role="progressbar"
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={Math.round(fill)}
+      aria-label="Потрачено от бюджета"
+    >
+      <div className="meter-fill" style={{ width: `${fill}%` }} />
+      <span className="meter-tick" style={{ left: '80%' }} aria-hidden="true" />
+    </div>
   )
 }
 

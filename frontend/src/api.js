@@ -68,15 +68,24 @@ async function request(path, { method = 'GET', body, auth = true } = {}) {
   return data
 }
 
+function query(params) {
+  const pairs = Object.entries(params).filter(([, v]) => v !== undefined && v !== null && v !== '')
+  if (!pairs.length) return ''
+  return '?' + pairs.map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join('&')
+}
+
 export const api = {
   register: (data) => request('/auth/register', { method: 'POST', body: data, auth: false }),
   login: (data) => request('/auth/login', { method: 'POST', body: data, auth: false }),
   me: () => request('/auth/me'),
   categories: () => request('/categories'),
-  expenses: (categoryId) =>
-    request(`/expenses${categoryId ? `?category_id=${encodeURIComponent(categoryId)}` : ''}`),
+  addCategory: (data) => request('/categories', { method: 'POST', body: data }),
+  // params: { date_from, date_to, category_id } — пустые значения не отправляются
+  expenses: (params = {}) => request(`/expenses${query(params)}`),
   addExpense: (data) => request('/expenses', { method: 'POST', body: data }),
+  updateExpense: (id, data) => request(`/expenses/${id}`, { method: 'PUT', body: data }),
   deleteExpense: (id) => request(`/expenses/${id}`, { method: 'DELETE' }),
+  budgets: (month) => request(`/budgets?month=${encodeURIComponent(month)}`),
   setBudget: (data) => request('/budgets', { method: 'PUT', body: data }),
   summary: (month) => request(`/budget/summary?month=${encodeURIComponent(month)}`),
 }
