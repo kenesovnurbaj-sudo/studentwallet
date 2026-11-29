@@ -48,7 +48,6 @@ class ExpenseCreate(BaseModel):
     type: Literal["expense", "income"] = "expense"
     note: str = Field(default="", max_length=255)
     spent_at: date = Field(default_factory=date.today)
-    source: Literal["web", "siri"] = "web"
 
 
 class ExpenseUpdate(BaseModel):
@@ -68,7 +67,6 @@ class ExpenseOut(BaseModel):
     type: str
     note: str
     spent_at: date
-    source: str
 
 
 class BudgetSet(BaseModel):

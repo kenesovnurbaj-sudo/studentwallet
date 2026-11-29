@@ -50,7 +50,6 @@ class Expense(Base):
     type: Mapped[str] = mapped_column(String(10), default="expense")  # expense | income
     note: Mapped[str] = mapped_column(String(255), default="")
     spent_at: Mapped[date] = mapped_column(Date, default=date.today, index=True)
-    source: Mapped[str] = mapped_column(String(10), default="web")  # web | siri
 
     category: Mapped[Category] = relationship()
 
@@ -86,18 +85,6 @@ class Notification(Base):
     kind: Mapped[str] = mapped_column(String(20))  # 80pct | 100pct | goal
     is_read: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[datetime] = mapped_column(DateTime, default=datetime.utcnow)
-
-
-class ApiToken(Base):
-    """API-токены (зарезервировано на будущее, сейчас не используется)."""
-
-    __tablename__ = "api_tokens"
-
-    id: Mapped[int] = mapped_column(primary_key=True)
-    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
-    token_hash: Mapped[str] = mapped_column(String(255))
-    label: Mapped[str] = mapped_column(String(60), default="Shortcuts")
-    last_used_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
 
 
 class Friendship(Base):

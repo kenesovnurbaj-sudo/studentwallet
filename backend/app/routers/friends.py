@@ -249,7 +249,6 @@ def create_shared_expense(
                     type="expense",
                     note=data.note or "Общая трата",
                     spent_at=data.spent_at,
-                    source="web",
                 )
             )
     db.add(shared)

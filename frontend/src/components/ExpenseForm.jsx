@@ -49,7 +49,7 @@ export default function ExpenseForm({
       if (editing) {
         await api.updateExpense(initial.id, data)
       } else {
-        await api.addExpense({ ...data, source: 'web' })
+        await api.addExpense(data)
         setAmount('')
         setNote('')
         amountRef.current?.focus()
