@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { api } from './api.js'
-import { downloadCSV, money, shortDate } from './format.js'
+import { api } from '../api.js'
+import { downloadCSV, money, shortDate } from '../format.js'
 import ExpenseForm from './ExpenseForm.jsx'
 
 const PAGE = 12
@@ -26,7 +26,7 @@ export default function ExpenseList({ expenses, categories, month, filter, onFil
   }
 
   function exportCSV() {
-    const rows = [['Дата', 'Тип', 'Категория', 'Сумма', 'Комментарий', 'Источник']]
+    const rows = [['Дата', 'Тип', 'Категория', 'Сумма', 'Комментарий']]
     for (const e of visible) {
       rows.push([
         e.spent_at,
@@ -34,7 +34,6 @@ export default function ExpenseList({ expenses, categories, month, filter, onFil
         byId[e.category_id]?.name ?? '',
         String(e.amount).replace('.', ','),
         e.note,
-        e.source === 'siri' ? 'Siri' : 'Веб',
       ])
     }
     downloadCSV(`studentwallet-${month}.csv`, rows)
@@ -123,7 +122,6 @@ export default function ExpenseList({ expenses, categories, month, filter, onFil
                         <span className="row-title">{item.note || (cat ? cat.name : 'Без названия')}</span>
                         <span className="row-sub">
                           {cat ? cat.name : 'Без категории'}
-                          {item.source === 'siri' && <span className="badge">Siri</span>}
                         </span>
                       </span>
                       <span className={`row-amount ${income ? 'plus' : ''}`}>

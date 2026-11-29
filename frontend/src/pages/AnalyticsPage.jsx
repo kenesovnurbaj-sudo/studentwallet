@@ -1,10 +1,32 @@
 import { useState } from 'react'
-import { api } from './api.js'
-import { daysInMonth, money, todayISO } from './format.js'
+import { api } from '../api.js'
+import { daysInMonth, money, todayISO } from '../format.js'
+import { useApp } from '../components/AppContext.jsx'
+import MonthSwitcher from '../components/MonthSwitcher.jsx'
+import useMonthData from '../components/useMonthData.js'
+
+export default function AnalyticsPage() {
+  const { month, categories, notifyChanged } = useApp()
+  const { expenses, budgets, error } = useMonthData(month, { expenses: true, budgets: true })
+  return (
+    <>
+      <h1 className="page-title">Аналитика</h1>
+      <MonthSwitcher />
+      {error && <p className="error banner" role="alert">{error}</p>}
+      <Analytics
+        expenses={expenses}
+        categories={categories}
+        budgets={budgets}
+        month={month}
+        onBudgetSaved={notifyChanged}
+      />
+    </>
+  )
+}
 
 // Аналитика за месяц (US-11): итоги, траты по категориям с лимитами, траты по дням.
 // Всё считается на клиенте из списка записей месяца.
-export default function Analytics({ expenses, categories, budgets, month, onBudgetSaved }) {
+function Analytics({ expenses, categories, budgets, month, onBudgetSaved }) {
   const spentOnly = expenses.filter((e) => e.type === 'expense')
   const totalSpent = spentOnly.reduce((s, e) => s + e.amount, 0)
   const totalIncome = expenses.filter((e) => e.type === 'income').reduce((s, e) => s + e.amount, 0)

@@ -1,7 +1,14 @@
 import { useEffect, useState } from 'react'
+import { Navigate, Route, Routes } from 'react-router-dom'
 import { api, getToken, clearToken, setUnauthorizedHandler } from './api.js'
-import AuthPage from './AuthPage.jsx'
-import Dashboard from './Dashboard.jsx'
+import { AppProvider } from './components/AppContext.jsx'
+import Layout from './components/Layout.jsx'
+import AuthPage from './pages/AuthPage.jsx'
+import HomePage from './pages/HomePage.jsx'
+import HistoryPage from './pages/HistoryPage.jsx'
+import AnalyticsPage from './pages/AnalyticsPage.jsx'
+import FriendsPage from './pages/FriendsPage.jsx'
+import ProfilePage from './pages/ProfilePage.jsx'
 
 export default function App() {
   const [user, setUser] = useState(null)
@@ -29,5 +36,20 @@ export default function App() {
 
   if (checking) return <div className="boot">Загружаем…</div>
   if (!user) return <AuthPage onAuth={setUser} />
-  return <Dashboard user={user} onLogout={logout} />
+
+  return (
+    // key: при входе другим пользователем всё состояние создаётся заново
+    <AppProvider key={user.id} user={user} onLogout={logout}>
+      <Routes>
+        <Route element={<Layout />}>
+          <Route index element={<HomePage />} />
+          <Route path="history" element={<HistoryPage />} />
+          <Route path="analytics" element={<AnalyticsPage />} />
+          <Route path="friends" element={<FriendsPage />} />
+          <Route path="profile" element={<ProfilePage />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Route>
+      </Routes>
+    </AppProvider>
+  )
 }

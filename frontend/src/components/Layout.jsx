@@ -1,0 +1,90 @@
+import { NavLink, Outlet } from 'react-router-dom'
+import { useApp } from './AppContext.jsx'
+import ExpenseForm from './ExpenseForm.jsx'
+import Modal from './Modal.jsx'
+import { ChartIcon, FriendsIcon, HistoryIcon, HomeIcon, PlusIcon, ProfileIcon } from './Icons.jsx'
+
+const NAV = [
+  { to: '/', label: 'Главная', Icon: HomeIcon, end: true },
+  { to: '/history', label: 'История', Icon: HistoryIcon },
+  { to: '/analytics', label: 'Аналитика', Icon: ChartIcon },
+  { to: '/friends', label: 'Друзья', Icon: FriendsIcon },
+  { to: '/profile', label: 'Профиль', Icon: ProfileIcon },
+]
+
+// Каркас: боковое меню на компьютере, нижняя панель на телефоне,
+// кнопка «Добавить» и модальное окно с формой траты на любой странице.
+export default function Layout() {
+  const app = useApp()
+
+  function handleSaved(type) {
+    app.closeAdd()
+    app.notifyChanged()
+    app.toast(type === 'income' ? 'Доход добавлен' : 'Трата добавлена')
+  }
+
+  return (
+    <div className="shell">
+      <aside className="sidebar">
+        <span className="wordmark small">StudentWallet</span>
+        <button className="primary add-side" type="button" onClick={app.openAdd}>
+          <PlusIcon /> Добавить
+        </button>
+        <nav aria-label="Разделы">
+          <ul className="side-nav">
+            {NAV.map(({ to, label, Icon, end }) => (
+              <li key={to}>
+                <NavLink to={to} end={end} className="side-link">
+                  <Icon />
+                  {label}
+                </NavLink>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </aside>
+
+      <div className="content">
+        <header className="mobile-top">
+          <span className="wordmark small">StudentWallet</span>
+        </header>
+        <main className="page">
+          {app.categoriesError && (
+            <p className="error banner" role="alert">
+              {app.categoriesError}
+            </p>
+          )}
+          <Outlet />
+        </main>
+      </div>
+
+      <button className="fab" type="button" onClick={app.openAdd} aria-label="Добавить запись">
+        <PlusIcon />
+      </button>
+
+      <nav className="bottom-nav" aria-label="Разделы">
+        {NAV.map(({ to, label, Icon, end }) => (
+          <NavLink key={to} to={to} end={end} className="bottom-link">
+            <Icon />
+            <span>{label}</span>
+          </NavLink>
+        ))}
+      </nav>
+
+      {app.addOpen && (
+        <Modal title="Новая запись" onClose={app.closeAdd}>
+          <ExpenseForm
+            categories={app.categories}
+            autoFocusAmount
+            onSaved={handleSaved}
+            onCategoryCreated={app.reloadCategories}
+          />
+        </Modal>
+      )}
+
+      <div className={`toast ${app.toastText ? 'show' : ''}`} role="status" aria-live="polite">
+        {app.toastText}
+      </div>
+    </div>
+  )
+}

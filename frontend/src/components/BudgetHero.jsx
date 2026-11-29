@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { api } from './api.js'
-import { daysWord, money, monthTitle } from './format.js'
+import { api } from '../api.js'
+import { daysWord, money, monthTitle } from '../format.js'
 
 // Главный блок: сколько можно потратить сегодня и как расходуется бюджет месяца.
 // summary: undefined = грузится, null = бюджет не задан, объект = данные.

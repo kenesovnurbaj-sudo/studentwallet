@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { api, setToken } from './api.js'
+import { api, setToken } from '../api.js'
 
 export default function AuthPage({ onAuth }) {
   const [mode, setMode] = useState('login') // login | register

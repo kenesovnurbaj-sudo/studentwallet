@@ -1,10 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
-import { api } from './api.js'
-import { todayISO } from './format.js'
+import { api } from '../api.js'
+import { todayISO } from '../format.js'
 
 // Форма новой записи или редактирования существующей.
 // initial: запись для редактирования (если нет — создаём новую).
-export default function ExpenseForm({ categories, initial, defaultDate, onSaved, onCancel, onCategoryCreated }) {
+export default function ExpenseForm({
+  categories,
+  initial,
+  defaultDate,
+  autoFocusAmount,
+  onSaved,
+  onCancel,
+  onCategoryCreated,
+}) {
   const editing = Boolean(initial)
   const [type, setType] = useState(initial ? initial.type : 'expense')
   const [amount, setAmount] = useState(initial ? String(initial.amount) : '')
@@ -46,7 +54,7 @@ export default function ExpenseForm({ categories, initial, defaultDate, onSaved,
         setNote('')
         amountRef.current?.focus()
       }
-      onSaved()
+      onSaved(type)
     } catch (err) {
       setError(err.message)
     } finally {
@@ -89,7 +97,7 @@ export default function ExpenseForm({ categories, initial, defaultDate, onSaved,
           type="text"
           inputMode="decimal"
           required
-          autoFocus={editing}
+          autoFocus={editing || autoFocusAmount}
           value={amount}
           onChange={(e) => setAmount(e.target.value.replace(/[^\d.,]/g, ''))}
           placeholder="1500"
