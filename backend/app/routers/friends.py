@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session
 from ..database import get_db
 from ..deps import get_current_user
 from ..models import Expense, Friendship, SharedExpense, SharedExpensePart, User
-from ..routers.expenses import _check_category
+from ..deps import visible_category
 from ..schemas import (
     BalanceOut,
     FriendRequest,
@@ -230,7 +230,7 @@ def create_shared_expense(
         raise HTTPException(status_code=400, detail="Add at least one friend")
 
     if me.id in participants:
-        _check_category(db, me, data.category_id)
+        visible_category(db, me, data.category_id)
 
     amount = Decimal(str(data.amount)).quantize(CENT, ROUND_HALF_UP)
     shared = SharedExpense(
