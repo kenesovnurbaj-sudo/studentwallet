@@ -158,7 +158,7 @@ export default function SharedExpenseForm({ me, friends, categories, onSaved }) 
 
       <label>
         Дата
-        <input type="date" required value={date} onChange={(e) => setDate(e.target.value)} />
+        <input type="date" required max={todayISO()} value={date} onChange={(e) => setDate(e.target.value)} />
       </label>
 
       {error && (

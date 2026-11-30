@@ -189,7 +189,7 @@ export default function ExpenseForm({
         </label>
         <label>
           Дата
-          <input type="date" required value={date} onChange={(e) => setDate(e.target.value)} />
+          <input type="date" required max={todayISO()} value={date} onChange={(e) => setDate(e.target.value)} />
         </label>
       </div>
 

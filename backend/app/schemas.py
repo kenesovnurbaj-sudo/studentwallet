@@ -276,3 +276,25 @@ class SharedExpenseOut(BaseModel):
     note: str
     spent_at: date
     parts: list[SharedPartOut]
+
+
+# ---------- Месячные отчёты ----------
+
+
+class MonthlyCategory(BaseModel):
+    category_id: int
+    name: str
+    icon: str
+    spent: float
+    change_percent: float | None  # к прошлому месяцу; None — сравнивать не с чем
+
+
+class MonthlyReport(BaseModel):
+    month: str
+    budget: float | None  # None — общий лимит на месяц не задавали
+    spent: float
+    saved: float | None  # бюджет минус траты; отрицательное значение — перерасход
+    previous_month: str
+    has_previous: bool
+    change_percent: float | None
+    top_categories: list[MonthlyCategory]

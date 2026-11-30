@@ -1,5 +1,6 @@
 import calendar
 from datetime import date
+from decimal import Decimal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import func
@@ -10,7 +11,17 @@ from ..clock import current_month, today
 from ..deps import get_current_user, visible_category
 from ..forecast import build_forecast
 from ..models import Budget, Category, Expense, User
-from ..schemas import BudgetOut, CategoryBalance, ForecastOut, BudgetSet, BudgetSplitSaved, BudgetSplitSet, BudgetSummary
+from ..schemas import (
+    BudgetOut,
+    BudgetSet,
+    BudgetSplitSaved,
+    BudgetSplitSet,
+    BudgetSummary,
+    CategoryBalance,
+    ForecastOut,
+    MonthlyCategory,
+    MonthlyReport,
+)
 
 router = APIRouter(prefix="/api", tags=["budgets"])
 
@@ -200,3 +211,76 @@ def category_balances(
         )
     # сначала то, что тратится больше всего
     return sorted(result, key=lambda r: (-r.spent, r.category))
+
+
+def _change(value: Decimal, previous: Decimal) -> float | None:
+    """Изменение в процентах; при нулевой базе процент не считается (кроме 0 -> 0)."""
+    if previous == 0:
+        return 0.0 if value == 0 else None
+    return round(float((value - previous) / previous * 100), 1)
+
+
+@router.get("/reports/monthly", response_model=list[MonthlyReport])
+def monthly_reports(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Отчёты по завершённым месяцам: бюджет, траты, экономия, сравнение с прошлым месяцем, топ-3 категории.
+    Только чтение и только данные текущего пользователя. Доходы в траты не входят."""
+    cutoff = today().replace(day=1)
+    cutoff_month = cutoff.strftime("%Y-%m")
+    months: dict[str, dict] = {}
+
+    def bucket(month: str) -> dict:
+        return months.setdefault(month, {"budget": None, "spent": Decimal("0"), "categories": {}})
+
+    for budget in db.query(Budget).filter(
+        Budget.user_id == user.id, Budget.month < cutoff_month, Budget.category_id.is_(None)
+    ):
+        bucket(budget.month)["budget"] = Decimal(budget.limit_amount)
+
+    rows = (
+        db.query(Expense, Category)
+        .join(Category, Category.id == Expense.category_id)
+        .filter(Expense.user_id == user.id, Expense.type == "expense", Expense.spent_at < cutoff)
+        .all()
+    )
+    for expense, category in rows:
+        item = bucket(expense.spent_at.strftime("%Y-%m"))
+        amount = Decimal(expense.amount)
+        item["spent"] += amount
+        cat = item["categories"].setdefault(
+            category.id, {"name": category.name, "icon": category.icon, "spent": Decimal("0")}
+        )
+        cat["spent"] += amount
+
+    result = []
+    for month in sorted(months, reverse=True):
+        item = months[month]
+        year, mon = int(month[:4]), int(month[5:7])
+        previous_month = f"{year - 1}-12" if mon == 1 else f"{year}-{mon - 1:02d}"
+        previous = months.get(previous_month)
+        top = sorted(item["categories"].items(), key=lambda kv: (-kv[1]["spent"], kv[1]["name"], kv[0]))[:3]
+        result.append(
+            MonthlyReport(
+                month=month,
+                budget=float(item["budget"]) if item["budget"] is not None else None,
+                spent=float(item["spent"]),
+                saved=float(item["budget"] - item["spent"]) if item["budget"] is not None else None,
+                previous_month=previous_month,
+                has_previous=previous is not None,
+                change_percent=_change(item["spent"], previous["spent"]) if previous else None,
+                top_categories=[
+                    MonthlyCategory(
+                        category_id=cid,
+                        name=cat["name"],
+                        icon=cat["icon"],
+                        spent=float(cat["spent"]),
+                        change_percent=(
+                            _change(cat["spent"], previous["categories"].get(cid, {}).get("spent", Decimal("0")))
+                            if previous
+                            else None
+                        ),
+                    )
+                    for cid, cat in top
+                ],
+            )
+        )
+    return result

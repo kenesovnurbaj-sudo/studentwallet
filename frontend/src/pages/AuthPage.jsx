@@ -81,7 +81,7 @@ export default function AuthPage({ onAuth }) {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             autoComplete={isRegister ? 'new-password' : 'current-password'}
-            placeholder="Не короче 8 символов"
+            placeholder="8+ символов, буква и цифра"
           />
         </label>
 

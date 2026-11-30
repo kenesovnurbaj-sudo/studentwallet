@@ -48,17 +48,18 @@ const KNOWN_ERRORS = {
   'No categories to split between': 'Нет категорий для распределения',
   'Expense not found': 'Запись не найдена. Обновите страницу',
   'Not your expense': 'Это чужая запись',
+  'Category already exists': 'Такая категория уже есть',
 }
 
 // Понятный текст для ошибки проверки полей (422) по имени поля
 const FIELD_ERRORS = {
-  password: 'Пароль должен быть не короче 8 символов',
+  password: 'Пароль: не короче 8 символов, хотя бы одна буква и одна цифра',
   email: 'Введите корректный email',
-  amount: 'Сумма должна быть больше нуля',
-  limit_amount: 'Лимит должен быть больше нуля',
+  amount: 'Сумма: больше нуля, не больше 100 млн и не больше 2 знаков после запятой',
+  limit_amount: 'Лимит: больше нуля и не больше 2 знаков после запятой',
   participant_ids: 'Выберите участников',
   name: 'Введите название',
-  spent_at: 'Проверьте дату',
+  spent_at: 'Дата не может быть в будущем',
 }
 
 function errorText(data, status) {
@@ -143,6 +144,7 @@ export const api = {
     return request('/import/kaspi', { method: 'POST', body: form })
   },
   importCommit: (rows) => request('/import/commit', { method: 'POST', body: { rows } }),
+  monthlyReports: () => request('/reports/monthly'),
   forecast: (month) => request(`/budget/forecast?month=${encodeURIComponent(month)}`),
   budgetSplit: (month) => request(`/ai/budget-split?month=${encodeURIComponent(month)}`),
   saveBudgetSplit: (month, items) => request('/budgets/split', { method: 'PUT', body: { month, items } }),

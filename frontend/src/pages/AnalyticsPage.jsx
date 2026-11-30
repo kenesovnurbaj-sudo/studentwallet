@@ -4,6 +4,7 @@ import { daysInMonth, money, monthISO, todayISO } from '../format.js'
 import { useApp } from '../components/AppContext.jsx'
 import BudgetSplit from '../components/BudgetSplit.jsx'
 import ForecastCard from '../components/ForecastCard.jsx'
+import MonthlyReportCard from '../components/MonthlyReportCard.jsx'
 import MonthSwitcher from '../components/MonthSwitcher.jsx'
 import useMonthData from '../components/useMonthData.js'
 
@@ -72,7 +73,7 @@ export default function AnalyticsPage() {
             />
           </div>
 
-          {month === monthISO() && <ForecastCard month={month} />}
+          {month === monthISO() ? <ForecastCard month={month} /> : <MonthlyReportCard month={month} />}
 
           <section className="card">
             <h2>Расходы по категориям</h2>

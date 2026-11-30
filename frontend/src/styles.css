@@ -1336,6 +1336,70 @@ body.no-scroll {
   accent-color: var(--accent);
 }
 
+/* ---------- Итог месяца ---------- */
+
+.report-totals {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.report-totals > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--bg);
+}
+
+.report-value {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.report-value.plus,
+.report-change .plus,
+.report-delta.plus {
+  color: var(--plus);
+}
+
+.report-value.minus,
+.report-change .minus,
+.report-delta.minus {
+  color: var(--error-text);
+}
+
+.report-change {
+  margin-top: 12px;
+}
+
+.report-top {
+  margin: 0;
+  padding-left: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.report-top li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.report-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  text-align: right;
+}
+
+.report-delta {
+  font-size: 0.82rem;
+  color: var(--muted);
+}
+
 /* ---------- Прогноз и распределение бюджета ---------- */
 
 .forecast {
