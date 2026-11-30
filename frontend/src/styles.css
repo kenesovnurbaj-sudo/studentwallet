@@ -1608,3 +1608,17 @@ button:disabled {
   margin-top: 8px;
   font-weight: 600;
 }
+/* Completed-month report */
+.monthly-history { margin: 40px 0; padding: 24px; border: 1px solid #d9dfed; border-radius: 16px; background: var(--surface, #fff); }
+.monthly-history .muted { color: var(--muted, #5b6479); line-height: 1.5; }
+.report-selector { display: grid; gap: 8px; max-width: 280px; margin: 20px 0; }
+.report-selector select { width: 100%; padding: 12px; border: 1px solid #c5cde0; border-radius: 8px; background: var(--surface, #fff); color: inherit; }
+.report-totals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.report-totals > div { padding: 16px; background: var(--bg, #f2f4f8); border-radius: 10px; }
+.report-totals dt { color: var(--muted, #5b6479); }
+.report-totals dd { margin: 8px 0 0; font-size: 1.2rem; font-weight: 700; overflow-wrap: anywhere; }
+.report-categories { padding-left: 24px; }
+.report-categories li { padding: 12px 0; border-bottom: 1px solid #d9dfed; }
+.report-categories li > div { display: flex; justify-content: space-between; gap: 12px; }
+.report-categories p { margin: 6px 0 0; font-size: .9rem; }
+@media (max-width: 520px) { .monthly-history { padding: 16px; } .report-totals { grid-template-columns: 1fr; } }

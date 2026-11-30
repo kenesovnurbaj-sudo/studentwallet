@@ -13,6 +13,7 @@ import Assistant from './Assistant.jsx'
 import Debts from './Debts.jsx'
 import SpendingChart from './SpendingChart.jsx'
 import CategoryBudgets from './CategoryBudgets.jsx'
+import MonthlyHistory from './MonthlyHistory.jsx'
 
 export default function Dashboard({ user, onLogout }) {
   const month = monthISO()
@@ -141,6 +142,7 @@ export default function Dashboard({ user, onLogout }) {
           month={month}
         />
         <Analytics expenses={expenses} categories={categories} month={month} />
+        <MonthlyHistory refreshKey={expenses} />
         <ExpenseList
           expenses={visible}
           categories={categories}
