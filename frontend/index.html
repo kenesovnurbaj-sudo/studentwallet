@@ -6,6 +6,19 @@
     <meta name="theme-color" content="#12182B" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>StudentWallet</title>
+    <script>
+      // Ставим тему до отрисовки, чтобы не было вспышки светлым фоном
+      (function () {
+        var t = 'light'
+        try {
+          t = localStorage.getItem('studentwallet_theme')
+          if (t !== 'light' && t !== 'dark') {
+            t = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+          }
+        } catch (e) {}
+        document.documentElement.setAttribute('data-theme', t)
+      })()
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link

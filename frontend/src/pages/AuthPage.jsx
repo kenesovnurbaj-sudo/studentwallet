@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { api, setToken } from '../api.js'
+import ThemeToggle from '../components/ThemeToggle.jsx'
 
 export default function AuthPage({ onAuth }) {
   const [mode, setMode] = useState('login') // login | register
@@ -37,7 +38,10 @@ export default function AuthPage({ onAuth }) {
   return (
     <main className="auth">
       <div className="auth-intro">
-        <h1 className="wordmark">StudentWallet</h1>
+        <div className="side-top">
+          <h1 className="wordmark">StudentWallet</h1>
+          <ThemeToggle />
+        </div>
         <p>Записывайте траты за десять секунд и всегда знайте, сколько можно потратить сегодня.</p>
       </div>
 

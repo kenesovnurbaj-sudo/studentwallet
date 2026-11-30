@@ -4,6 +4,7 @@ import { useApp } from './AppContext.jsx'
 import Assistant from './Assistant.jsx'
 import ExpenseForm from './ExpenseForm.jsx'
 import Modal from './Modal.jsx'
+import ThemeToggle from './ThemeToggle.jsx'
 import { ChartIcon, ChatIcon, FriendsIcon, HistoryIcon, HomeIcon, PlusIcon, ProfileIcon } from './Icons.jsx'
 
 const NAV = [
@@ -29,7 +30,10 @@ export default function Layout() {
   return (
     <div className="shell">
       <aside className="sidebar">
-        <span className="wordmark small">StudentWallet</span>
+        <div className="side-top">
+          <span className="wordmark small">StudentWallet</span>
+          <ThemeToggle />
+        </div>
         <button className="primary add-side" type="button" onClick={app.openAdd}>
           <PlusIcon /> Добавить
         </button>
@@ -57,9 +61,12 @@ export default function Layout() {
       <div className="content">
         <header className="mobile-top">
           <span className="wordmark small">StudentWallet</span>
-          <button className="ask-top" type="button" onClick={() => setChatOpen(true)}>
-            <ChatIcon /> WALL·E
-          </button>
+          <span className="top-actions">
+            <ThemeToggle />
+            <button className="ask-top" type="button" onClick={() => setChatOpen(true)}>
+              <ChatIcon /> WALL·E
+            </button>
+          </span>
         </header>
         <main className="page">
           {app.categoriesError && (
