@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { api } from '../api.js'
-import { daysInMonth, money, todayISO } from '../format.js'
+import { daysInMonth, money, monthISO, todayISO } from '../format.js'
 import { useApp } from '../components/AppContext.jsx'
+import BudgetSplit from '../components/BudgetSplit.jsx'
+import ForecastCard from '../components/ForecastCard.jsx'
 import MonthSwitcher from '../components/MonthSwitcher.jsx'
 import useMonthData from '../components/useMonthData.js'
 
@@ -11,6 +13,8 @@ import useMonthData from '../components/useMonthData.js'
 export default function AnalyticsPage() {
   const { month, categories, notifyChanged, toast } = useApp()
   const { expenses, budgets, loading, error } = useMonthData(month, { expenses: true, budgets: true })
+  const [splitOpen, setSplitOpen] = useState(false)
+  const hasOverall = budgets.some((b) => b.category_id === null)
 
   const spentOnly = expenses.filter((e) => e.type === 'expense')
   const totalSpent = spentOnly.reduce((s, e) => s + e.amount, 0)
@@ -68,6 +72,8 @@ export default function AnalyticsPage() {
             />
           </div>
 
+          {month === monthISO() && <ForecastCard month={month} />}
+
           <section className="card">
             <h2>Расходы по категориям</h2>
             {shares.length === 0 ? (
@@ -105,7 +111,14 @@ export default function AnalyticsPage() {
           </section>
 
           <section className="card">
-            <h2>Лимиты по категориям</h2>
+            <div className="block-head">
+              <h2>Лимиты по категориям</h2>
+              {hasOverall && (
+                <button className="secondary small" type="button" onClick={() => setSplitOpen(true)}>
+                  ✨ Распределить с ИИ
+                </button>
+              )}
+            </div>
             {limits.length === 0 && (
               <p className="empty">
                 Задайте лимит на категорию, и здесь появится предупреждение, когда потрачено 80% и 100%.
@@ -123,6 +136,18 @@ export default function AnalyticsPage() {
             />
           </section>
         </div>
+      )}
+
+      {splitOpen && (
+        <BudgetSplit
+          month={month}
+          onClose={() => setSplitOpen(false)}
+          onSaved={(text) => {
+            setSplitOpen(false)
+            notifyChanged()
+            toast(text)
+          }}
+        />
       )}
     </>
   )

@@ -12,9 +12,57 @@ export default function ExpenseList({ expenses, categories, month, loading, onCh
   const [editingId, setEditingId] = useState(null)
   const [shown, setShown] = useState(PAGE)
   const [error, setError] = useState('')
+  const [query, setQuery] = useState('')
+  const [selecting, setSelecting] = useState(false)
+  const [picked, setPicked] = useState(() => new Set())
+  const [target, setTarget] = useState('')
+  const [bulkBusy, setBulkBusy] = useState(false)
   const byId = Object.fromEntries(categories.map((c) => [c.id, c]))
 
-  const visible = filter ? expenses.filter((e) => String(e.category_id) === filter) : expenses
+  const q = query.trim().toLowerCase()
+  const visible = expenses.filter(
+    (e) => (!filter || String(e.category_id) === filter) && (!q || (e.note || '').toLowerCase().includes(q)),
+  )
+  const pickedVisible = visible.filter((e) => picked.has(e.id))
+  const allPicked = visible.length > 0 && pickedVisible.length === visible.length
+
+  function toggle(id) {
+    const next = new Set(picked)
+    if (next.has(id)) next.delete(id)
+    else next.add(id)
+    setPicked(next)
+  }
+
+  function toggleAll() {
+    const next = new Set(picked)
+    visible.forEach((e) => (allPicked ? next.delete(e.id) : next.add(e.id)))
+    setPicked(next)
+  }
+
+  function stopSelecting() {
+    setSelecting(false)
+    setPicked(new Set())
+    setTarget('')
+  }
+
+  // Смена категории сразу у нескольких записей; выбор запоминается для будущих импортов выписки
+  async function applyBulk() {
+    if (!target || pickedVisible.length === 0) return
+    setError('')
+    setBulkBusy(true)
+    try {
+      const { updated } = await api.bulkCategory(
+        pickedVisible.map((e) => e.id),
+        Number(target),
+      )
+      stopSelecting()
+      onChanged('bulk', `Категория изменена у записей: ${updated}`)
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setBulkBusy(false)
+    }
+  }
 
   async function remove(item) {
     const name = item.note || byId[item.category_id]?.name || 'запись'
@@ -75,6 +123,51 @@ export default function ExpenseList({ expenses, categories, month, loading, onCh
         </button>
       </div>
 
+      <div className="toolbar">
+        <input
+          className="search"
+          type="search"
+          value={query}
+          onChange={(e) => {
+            setShown(PAGE)
+            setQuery(e.target.value)
+          }}
+          placeholder="Поиск по комментарию, например «Magnum»"
+          aria-label="Поиск по комментарию"
+        />
+        <button
+          className="link nowrap"
+          type="button"
+          onClick={() => (selecting ? stopSelecting() : setSelecting(true))}
+        >
+          {selecting ? 'Готово' : 'Выбрать несколько'}
+        </button>
+      </div>
+
+      {selecting && (
+        <div className="bulk-bar">
+          <button className="secondary small" type="button" onClick={toggleAll} disabled={visible.length === 0}>
+            {allPicked ? 'Снять выбор' : `Выбрать все (${visible.length})`}
+          </button>
+          <select value={target} onChange={(e) => setTarget(e.target.value)} aria-label="Новая категория">
+            <option value="">Новая категория…</option>
+            {categories.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.icon} {c.name}
+              </option>
+            ))}
+          </select>
+          <button
+            className="primary small"
+            type="button"
+            disabled={bulkBusy || !target || pickedVisible.length === 0}
+            onClick={applyBulk}
+          >
+            {bulkBusy ? 'Меняю…' : `Применить (${pickedVisible.length})`}
+          </button>
+        </div>
+      )}
+
       {error && (
         <p className="error" role="alert">
           {error}
@@ -87,7 +180,7 @@ export default function ExpenseList({ expenses, categories, month, loading, onCh
         </p>
       ) : visible.length === 0 ? (
         <p className="empty">
-          {filter ? 'В этой категории за месяц записей нет.' : 'За этот месяц записей нет.'}
+          {q ? 'Ничего не нашлось.' : filter ? 'В этой категории за месяц записей нет.' : 'За этот месяц записей нет.'}
         </p>
       ) : (
         groups.map((g) => {
@@ -118,6 +211,17 @@ export default function ExpenseList({ expenses, categories, month, loading, onCh
                       key={item.id}
                       item={item}
                       category={byId[item.category_id]}
+                      leading={
+                        selecting && (
+                          <input
+                            className="row-check"
+                            type="checkbox"
+                            checked={picked.has(item.id)}
+                            onChange={() => toggle(item.id)}
+                            aria-label={`Выбрать: ${item.note || 'запись'} ${money(item.amount)}`}
+                          />
+                        )
+                      }
                       actions={
                         <>
                           <button

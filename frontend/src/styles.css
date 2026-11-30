@@ -927,6 +927,408 @@ body.no-scroll {
   opacity: 1;
 }
 
+/* ---------- WALL·E ---------- */
+
+.ask-side {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: auto;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--ink);
+  font-weight: 600;
+  text-align: left;
+}
+
+.ask-side:hover {
+  border-color: var(--accent);
+}
+
+.ask-side svg {
+  flex-shrink: 0;
+  color: var(--accent);
+}
+
+.ask-sub {
+  display: block;
+  font-size: 0.8rem;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.ask-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  margin-left: auto;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.ask-top svg {
+  width: 18px;
+  height: 18px;
+  color: var(--accent);
+}
+
+.chat {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  animation: rise 0.2s ease;
+}
+
+@media (min-width: 900px) {
+  .chat {
+    inset: auto 24px 24px auto;
+    width: 400px;
+    height: min(600px, calc(100vh - 48px));
+    border-radius: 18px;
+    box-shadow: 0 20px 60px rgba(18, 24, 43, 0.28);
+    overflow: hidden;
+  }
+}
+
+.chat-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px;
+  background: var(--ink);
+  color: #fff;
+}
+
+.chat-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+}
+
+.chat-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--ok);
+}
+
+.chat-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.chat-close {
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #fff;
+  font-size: 1.5rem;
+  line-height: 1;
+}
+
+.chat-close:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+.chat-body {
+  flex: 1;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+}
+
+.chat-empty {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: var(--muted);
+}
+
+.chat-hint {
+  align-self: flex-start;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 0.92rem;
+  text-align: left;
+}
+
+.chat-hint:hover {
+  border-color: var(--accent);
+}
+
+.bubble {
+  max-width: 85%;
+  padding: 10px 14px;
+  border-radius: 16px;
+  white-space: pre-wrap;
+  line-height: 1.45;
+}
+
+.bubble.user {
+  align-self: flex-end;
+  background: var(--accent);
+  color: #fff;
+  border-bottom-right-radius: 4px;
+}
+
+.bubble.assistant {
+  align-self: flex-start;
+  background: var(--bg);
+  border-bottom-left-radius: 4px;
+}
+
+.bubble.typing {
+  color: var(--muted);
+}
+
+.chat-form {
+  display: flex;
+  gap: 8px;
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+}
+
+.chat-form .primary {
+  height: 46px;
+  padding: 0 16px;
+}
+
+/* ---------- Быстрый ввод, импорт, массовые действия ---------- */
+
+.quick {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 14px;
+  padding-bottom: 14px;
+  border-bottom: 1px dashed var(--line);
+}
+
+.quick input {
+  flex: 1;
+  min-width: 0;
+}
+
+.ok-note {
+  margin: -4px 0 12px;
+  color: #0b7a58;
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.hint {
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+.small-note {
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+.icon-text {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.icon-text svg {
+  width: 18px;
+  height: 18px;
+}
+
+.modal.wide {
+  max-width: 900px;
+}
+
+.import-select {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 14px 0 10px;
+}
+
+.import-scroll {
+  max-height: 50vh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.import-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.import-table th {
+  position: sticky;
+  top: 0;
+  padding: 8px 10px;
+  background: var(--bg);
+  color: var(--muted);
+  font-weight: 600;
+  text-align: left;
+}
+
+.import-table td {
+  padding: 8px 10px;
+  border-top: 1px solid var(--line);
+  vertical-align: middle;
+}
+
+.import-table select {
+  height: 36px;
+  min-width: 150px;
+  font-size: 0.88rem;
+}
+
+.import-table .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.import-table .plus {
+  color: #0b7a58;
+}
+
+.import-table tr.off td {
+  opacity: 0.5;
+}
+
+.tag-note {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: #fdf1dc;
+  color: #8a5a00;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.search {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  font-size: 0.92rem;
+}
+
+.bulk-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0;
+  padding: 10px;
+  border-radius: 12px;
+  background: #e8ebff;
+}
+
+.bulk-bar select {
+  width: auto;
+  height: 40px;
+  font-size: 0.92rem;
+}
+
+.row-check {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  accent-color: var(--accent);
+}
+
+/* ---------- Прогноз и распределение бюджета ---------- */
+
+.forecast {
+  border-left: 6px solid var(--ok);
+}
+
+.forecast-watch {
+  border-left-color: var(--warn);
+}
+
+.forecast-danger,
+.forecast-exceeded {
+  border-left-color: var(--bad);
+}
+
+.forecast-info {
+  border-left-color: var(--line);
+}
+
+.forecast-msg {
+  margin-bottom: 6px;
+}
+
+.forecast-msg.danger,
+.forecast-msg.exceeded {
+  color: var(--error-text);
+  font-weight: 500;
+}
+
+.forecast-msg.watch {
+  color: #8a5a00;
+  font-weight: 500;
+}
+
+.forecast-track {
+  margin-top: 12px;
+}
+
+.split-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 14px 0 10px;
+}
+
+.split-row {
+  display: grid;
+  grid-template-columns: 1fr 52px 130px;
+  align-items: center;
+  gap: 10px;
+  color: var(--ink);
+  font-size: 0.95rem;
+}
+
+.split-share {
+  color: var(--muted);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.split-row input {
+  height: 40px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
 /* ---------- Месяц ---------- */
 
 .month-nav {

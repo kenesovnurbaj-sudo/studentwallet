@@ -1,8 +1,10 @@
+import { useState } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
 import { useApp } from './AppContext.jsx'
+import Assistant from './Assistant.jsx'
 import ExpenseForm from './ExpenseForm.jsx'
 import Modal from './Modal.jsx'
-import { ChartIcon, FriendsIcon, HistoryIcon, HomeIcon, PlusIcon, ProfileIcon } from './Icons.jsx'
+import { ChartIcon, ChatIcon, FriendsIcon, HistoryIcon, HomeIcon, PlusIcon, ProfileIcon } from './Icons.jsx'
 
 const NAV = [
   { to: '/', label: 'Главная', Icon: HomeIcon, end: true },
@@ -16,6 +18,7 @@ const NAV = [
 // кнопка «Добавить» и модальное окно с формой траты на любой странице.
 export default function Layout() {
   const app = useApp()
+  const [chatOpen, setChatOpen] = useState(false)
 
   function handleSaved(type) {
     app.closeAdd()
@@ -42,11 +45,21 @@ export default function Layout() {
             ))}
           </ul>
         </nav>
+        <button className="ask-side" type="button" onClick={() => setChatOpen(true)}>
+          <ChatIcon />
+          <span>
+            Спросить WALL·E
+            <span className="ask-sub">ИИ-помощник по бюджету</span>
+          </span>
+        </button>
       </aside>
 
       <div className="content">
         <header className="mobile-top">
           <span className="wordmark small">StudentWallet</span>
+          <button className="ask-top" type="button" onClick={() => setChatOpen(true)}>
+            <ChatIcon /> WALL·E
+          </button>
         </header>
         <main className="page">
           {app.categoriesError && (
@@ -81,6 +94,8 @@ export default function Layout() {
           />
         </Modal>
       )}
+
+      {chatOpen && <Assistant onClose={() => setChatOpen(false)} />}
 
       <div className={`toast ${app.toastText ? 'show' : ''}`} role="status" aria-live="polite">
         {app.toastText}

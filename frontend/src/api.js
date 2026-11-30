@@ -39,6 +39,15 @@ const KNOWN_ERRORS = {
   'If a friend paid, split only between you and them':
     'Если платил друг, делите только между собой и им',
   'Add at least one friend': 'Выберите хотя бы одного друга',
+  'AI unavailable': 'WALL·E сейчас недоступен. Попробуйте позже',
+  'Could not find an amount': 'Не нашёл сумму. Напишите число, например «обед 2500»',
+  'Could not read statement': 'Не удалось прочитать выписку. Нужен PDF-файл выписки Kaspi Gold на английском',
+  'File too large': 'Файл слишком большой (максимум 5 МБ)',
+  'Too many rows': 'В выписке слишком много операций (максимум 1000)',
+  'Duplicate category': 'Категория указана дважды',
+  'No categories to split between': 'Нет категорий для распределения',
+  'Expense not found': 'Запись не найдена. Обновите страницу',
+  'Not your expense': 'Это чужая запись',
 }
 
 // Понятный текст для ошибки проверки полей (422) по имени поля
@@ -66,7 +75,8 @@ function errorText(data, status) {
 async function request(path, { method = 'GET', body, auth = true } = {}) {
   const headers = {}
   const token = getToken()
-  if (body !== undefined) headers['Content-Type'] = 'application/json'
+  const isForm = body instanceof FormData // браузер сам выставит Content-Type с boundary
+  if (body !== undefined && !isForm) headers['Content-Type'] = 'application/json'
   if (auth && token) headers.Authorization = `Bearer ${token}`
 
   let res
@@ -74,7 +84,7 @@ async function request(path, { method = 'GET', body, auth = true } = {}) {
     res = await fetch(`/api${path}`, {
       method,
       headers,
-      body: body !== undefined ? JSON.stringify(body) : undefined,
+      body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
     })
   } catch {
     throw new ApiError(0, 'Нет связи с сервером. Проверьте, что backend запущен')
@@ -124,5 +134,19 @@ export const api = {
   settle: (id) => request(`/friends/${id}/settle`, { method: 'POST' }),
   sharedExpenses: () => request('/shared-expenses'),
   addSharedExpense: (data) => request('/shared-expenses', { method: 'POST', body: data }),
+  // Массовая смена категории, импорт выписки, прогноз, ИИ
+  bulkCategory: (ids, categoryId) =>
+    request('/expenses/bulk-category', { method: 'POST', body: { ids, category_id: categoryId } }),
+  importKaspi: (file) => {
+    const form = new FormData()
+    form.append('file', file)
+    return request('/import/kaspi', { method: 'POST', body: form })
+  },
+  importCommit: (rows) => request('/import/commit', { method: 'POST', body: { rows } }),
+  forecast: (month) => request(`/budget/forecast?month=${encodeURIComponent(month)}`),
+  budgetSplit: (month) => request(`/ai/budget-split?month=${encodeURIComponent(month)}`),
+  saveBudgetSplit: (month, items) => request('/budgets/split', { method: 'PUT', body: { month, items } }),
+  parseExpense: (text) => request('/ai/parse-expense', { method: 'POST', body: { text } }),
+  chat: (messages) => request('/assistant/chat', { method: 'POST', body: { messages } }),
   summary: (month) => request(`/budget/summary?month=${encodeURIComponent(month)}`),
 }

@@ -1,11 +1,12 @@
 import { money, shortDate } from '../format.js'
 
 // Одна строка записи. actions — кнопки справа (редактировать, удалить), если нужны.
-export default function ExpenseRow({ item, category, showDate = false, actions = null }) {
+export default function ExpenseRow({ item, category, showDate = false, actions = null, leading = null }) {
   const income = item.type === 'income'
   const catName = category ? category.name : 'Без категории'
   return (
     <li className="row-item">
+      {leading}
       <span className="row-icon" aria-hidden="true">
         {category ? category.icon || '•' : '🧾'}
       </span>

@@ -22,7 +22,34 @@ export default function ExpenseForm({
   const [creating, setCreating] = useState(false)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [quick, setQuick] = useState('')
+  const [quickBusy, setQuickBusy] = useState(false)
+  const [quickHint, setQuickHint] = useState('')
   const amountRef = useRef(null)
+
+  // «обед в столовой 2500» → сервер находит сумму, дату, тип и категорию и подставляет их в форму.
+  // Сохраняет пользователь сам, кнопкой «Добавить».
+  async function quickFill(e) {
+    e.preventDefault()
+    if (!quick.trim()) return
+    setError('')
+    setQuickHint('')
+    setQuickBusy(true)
+    try {
+      const r = await api.parseExpense(quick.trim())
+      setType(r.type)
+      setAmount(String(r.amount))
+      setCategoryId(String(r.category_id))
+      setNote(r.note)
+      setDate(r.spent_at)
+      setQuickHint(`Заполнено: ${r.category}${r.source === 'ai' ? ' (категорию выбрал ИИ)' : ''}. Проверьте и нажмите «Добавить».`)
+      setQuick('')
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setQuickBusy(false)
+    }
+  }
 
   // Когда категории загрузились, выбираем первую по умолчанию
   useEffect(() => {
@@ -69,6 +96,26 @@ export default function ExpenseForm({
   }
 
   return (
+    <>
+    {!editing && (
+      <form className="quick" onSubmit={quickFill}>
+        <label className="sr-only" htmlFor="quick-add">
+          Опишите запись своими словами
+        </label>
+        <input
+          id="quick-add"
+          value={quick}
+          onChange={(e) => setQuick(e.target.value)}
+          maxLength={300}
+          placeholder="Быстро: «обед в столовой 2500»"
+          autoComplete="off"
+        />
+        <button className="secondary" type="submit" disabled={quickBusy || !quick.trim()}>
+          {quickBusy ? 'Читаю…' : 'Заполнить'}
+        </button>
+      </form>
+    )}
+    {quickHint && <p className="ok-note">{quickHint}</p>}
     <form className={`expense-form ${editing ? 'compact' : ''}`} onSubmit={submit}>
       <div className="segmented" role="group" aria-label="Тип записи">
         <button
@@ -163,6 +210,7 @@ export default function ExpenseForm({
         )}
       </div>
     </form>
+    </>
   )
 }
 

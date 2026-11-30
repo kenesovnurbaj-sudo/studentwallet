@@ -50,6 +50,7 @@ class Expense(Base):
     type: Mapped[str] = mapped_column(String(10), default="expense")  # expense | income
     note: Mapped[str] = mapped_column(String(255), default="")
     spent_at: Mapped[date] = mapped_column(Date, default=date.today, index=True)
+    source: Mapped[str] = mapped_column(String(10), default="web")  # web | import
 
     category: Mapped[Category] = relationship()
 
@@ -132,3 +133,24 @@ class SharedExpensePart(Base):
     settled: Mapped[bool] = mapped_column(Boolean, default=False)
 
     shared_expense: Mapped[SharedExpense] = relationship(back_populates="parts")
+
+
+class MerchantRule(Base):
+    """Запомненная пользователем категория для получателя из выписки («ИП NANGO» -> Еда)."""
+
+    __tablename__ = "merchant_rules"
+    __table_args__ = (UniqueConstraint("user_id", "note", name="uq_merchant_rule"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    note: Mapped[str] = mapped_column(String(255))  # описание в нижнем регистре
+    category_id: Mapped[int] = mapped_column(ForeignKey("categories.id"))
+
+
+class AppMeta(Base):
+    """Служебные отметки, например какие разовые миграции данных уже выполнены."""
+
+    __tablename__ = "app_meta"
+
+    key: Mapped[str] = mapped_column(String(60), primary_key=True)
+    value: Mapped[str] = mapped_column(String(255), default="")
