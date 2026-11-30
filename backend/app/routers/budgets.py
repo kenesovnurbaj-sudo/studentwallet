@@ -208,3 +208,59 @@ def category_balances(
         )
     # сначала то, что тратится больше всего
     return sorted(result, key=lambda r: (-r.spent, r.category))
+
+
+@router.get("/reports/monthly")
+def monthly_reports(
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Read-only reports for completed months; all data is scoped to the caller."""
+    from decimal import Decimal
+
+    cutoff = today().replace(day=1)
+    cutoff_month = cutoff.strftime("%Y-%m")
+    months = {}
+
+    def bucket(month):
+        return months.setdefault(month, {"budget": None, "spent": Decimal("0"), "categories": {}})
+
+    for budget in db.query(Budget).filter(Budget.user_id == user.id, Budget.month < cutoff_month):
+        item = bucket(budget.month)
+        if budget.category_id is None:
+            item["budget"] = budget.limit_amount
+
+    rows = (db.query(Expense, Category.name)
+            .join(Category, Category.id == Expense.category_id)
+            .filter(Expense.user_id == user.id, Expense.spent_at < cutoff).all())
+    for expense, name in rows:
+        item = bucket(expense.spent_at.strftime("%Y-%m"))
+        if expense.type != "expense":
+            continue
+        item["spent"] += expense.amount
+        category = item["categories"].setdefault(expense.category_id, {"name": name, "spent": Decimal("0")})
+        category["spent"] += expense.amount
+
+    def change(value, previous):
+        if previous == 0:
+            return 0.0 if value == 0 else None
+        return round(float((value - previous) / previous * 100), 1)
+
+    result = []
+    for month in sorted(months, reverse=True):
+        item = months[month]
+        year, mon = map(int, month.split("-"))
+        previous_month = f"{year - 1}-12" if mon == 1 else f"{year}-{mon - 1:02d}"
+        previous = months.get(previous_month)
+        categories = []
+        for cid, cat in sorted(item["categories"].items(), key=lambda pair: (-pair[1]["spent"], pair[1]["name"], pair[0])):
+            old = previous["categories"].get(cid, {}).get("spent", Decimal("0")) if previous else None
+            categories.append({"category_id": cid, "name": cat["name"], "spent": float(cat["spent"]),
+                               "change_percent": change(cat["spent"], old) if old is not None else None})
+        result.append({"month": month, "budget": float(item["budget"]) if item["budget"] is not None else None,
+                       "spent": float(item["spent"]),
+                       "saved": float(item["budget"] - item["spent"]) if item["budget"] is not None else None,
+                       "previous_month": previous_month, "has_previous": previous is not None,
+                       "change_percent": change(item["spent"], previous["spent"]) if previous else None,
+                       "top_categories": categories[:3]})
+    return result

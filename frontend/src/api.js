@@ -75,6 +75,7 @@ async function request(path, { method = 'GET', body, auth = true } = {}) {
 }
 
 export const api = {
+  monthlyReports: () => request('/reports/monthly'),
   budgets: (month) =>
     request(`/budgets?month=${encodeURIComponent(month)}`),
   register: (data) => request('/auth/register', { method: 'POST', body: data, auth: false }),
