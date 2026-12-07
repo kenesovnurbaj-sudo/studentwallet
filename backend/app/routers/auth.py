@@ -3,6 +3,7 @@ from sqlalchemy.orm import Session
 
 from ..database import get_db
 from ..deps import get_current_user
+from ..email_check import email_domain_exists
 from ..models import Role, User
 from ..schemas import LoginRequest, TokenOut, UserCreate, UserOut
 from ..security import create_access_token, hash_password, verify_password
@@ -23,6 +24,8 @@ def user_out(user: User) -> UserOut:
 @router.post("/register", response_model=UserOut, status_code=201)
 def register(data: UserCreate, db: Session = Depends(get_db)):
     email = data.email.lower()
+    if not email_domain_exists(email):
+        raise HTTPException(status_code=422, detail="Email domain does not exist")
     if db.query(User).filter(User.email == email).first():
         raise HTTPException(status_code=409, detail="Email already registered")
     student_role = db.query(Role).filter_by(name="student").one()

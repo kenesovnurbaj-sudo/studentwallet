@@ -20,6 +20,7 @@ export class ApiError extends Error {
 
 const KNOWN_ERRORS = {
   'Invalid email or password': 'Неверный email или пароль',
+  'Email domain does not exist': 'Такой почты не существует. Проверьте адрес и домен (например, gmail.com)',
   'Email already registered': 'Этот email уже зарегистрирован. Попробуйте войти',
   'User is blocked': 'Аккаунт заблокирован администратором',
   'Unknown category': 'Выбрана неизвестная категория',
@@ -71,6 +72,7 @@ const FIELD_ERRORS = {
 
 function errorText(data, status) {
   const detail = data && data.detail
+  if (status === 422 && typeof detail === 'string' && KNOWN_ERRORS[detail]) return KNOWN_ERRORS[detail]
   if (status === 422) {
     const field = Array.isArray(detail) && detail[0]?.loc?.[detail[0].loc.length - 1]
     return FIELD_ERRORS[field] || 'Проверьте правильность заполнения полей'

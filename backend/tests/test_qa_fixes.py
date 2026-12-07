@@ -193,3 +193,33 @@ def test_huge_amount_rejected(client, auth_headers):
     assert r.status_code == 422
     r = client.put("/api/budgets", headers=auth_headers, json={"month": current_month(), "limit_amount": 10**15})
     assert r.status_code == 422
+
+
+# ---------- регистрация: адрес должен быть настоящим ----------
+
+def test_register_rejects_bad_email_format(client):
+    for bad in ["no-at-sign", "a@b", "user@", "@gmail.com", "user name@gmail.com", "user@@gmail.com"]:
+        r = client.post("/api/auth/register", json={"email": bad, "password": "password123"})
+        assert r.status_code == 422, bad
+
+
+def test_register_rejects_nonexistent_domain(client, monkeypatch):
+    # Включаем проверку и подменяем DNS: домен «не существует»
+    monkeypatch.setenv("EMAIL_CHECK_DELIVERABILITY", "1")
+    monkeypatch.setattr("app.email_check.validate_email", _fake_validate({"gmail.com"}))
+    r = client.post("/api/auth/register", json={"email": "ghost@no-such-domain-xyz.com", "password": "password123"})
+    assert r.status_code == 422
+    assert r.json()["detail"] == "Email domain does not exist"
+    ok = client.post("/api/auth/register", json={"email": "real@gmail.com", "password": "password123"})
+    assert ok.status_code == 201
+
+
+def _fake_validate(existing: set[str]):
+    from email_validator import EmailUndeliverableError
+
+    def fake(email, **kwargs):
+        assert kwargs.get("check_deliverability") is True
+        if email.rsplit("@", 1)[1] not in existing:
+            raise EmailUndeliverableError("The domain name does not exist.")
+
+    return fake

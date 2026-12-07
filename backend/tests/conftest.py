@@ -1,3 +1,8 @@
+import os
+
+# В тестах нет интернета: проверка домена по DNS выключена, отдельные тесты включают её сами
+os.environ.setdefault("EMAIL_CHECK_DELIVERABILITY", "0")
+
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
