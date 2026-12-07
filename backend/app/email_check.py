@@ -14,11 +14,24 @@ def enabled() -> bool:
     return os.getenv("EMAIL_CHECK_DELIVERABILITY", "1").lower() not in {"0", "false", "no"}
 
 
+# Частые опечатки в доменах популярных почт: у таких доменов бывают записи, но это не те адреса
+TYPO_DOMAINS = {
+    "gmial.com", "gmai.com", "gmial.co", "gamil.com", "gmail.co", "gmail.con", "gmail.cm", "gmaill.com",
+    "gnail.com", "gmal.com", "gmail.ru", "mail.ry", "mial.ru", "maill.ru", "mail.con", "yandex.con",
+    "yaho.com", "yahooo.com", "yahoo.con", "hotmial.com", "hotmai.com", "outlok.com", "outlook.con",
+    "icloud.con", "iclod.com",
+}
+
+
 def email_domain_exists(email: str) -> bool:
+    """True, если домен принимает почту: у него есть MX-запись и это не опечатка в известном домене."""
     if not enabled():
         return True
+    if email.rsplit("@", 1)[-1].lower() in TYPO_DOMAINS:
+        return False
     try:
-        validate_email(email, check_deliverability=True, timeout=5)
+        result = validate_email(email, check_deliverability=True, timeout=5)
     except EmailNotValidError:
         return False
-    return True
+    # Без MX почта доставляется «по запасному пути» на A-запись сайта: так выглядят выдуманные домены
+    return bool(result.mx) and result.mx_fallback_type is None

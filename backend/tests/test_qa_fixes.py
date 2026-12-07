@@ -214,6 +214,9 @@ def test_register_rejects_nonexistent_domain(client, monkeypatch):
     assert ok.status_code == 201
 
 
+from types import SimpleNamespace  # noqa: E402
+
+
 def _fake_validate(existing: set[str]):
     from email_validator import EmailUndeliverableError
 
@@ -221,5 +224,20 @@ def _fake_validate(existing: set[str]):
         assert kwargs.get("check_deliverability") is True
         if email.rsplit("@", 1)[1] not in existing:
             raise EmailUndeliverableError("The domain name does not exist.")
+        return SimpleNamespace(mx=[(10, "mx.example")], mx_fallback_type=None)
 
     return fake
+
+
+def test_register_rejects_typo_domains_and_domains_without_mx(client, monkeypatch):
+    from types import SimpleNamespace
+
+    monkeypatch.setenv("EMAIL_CHECK_DELIVERABILITY", "1")
+    # Домен есть, но MX нет (почта шла бы на A-запись сайта)
+    monkeypatch.setattr(
+        "app.email_check.validate_email",
+        lambda email, **kw: SimpleNamespace(mx=[(0, "site.example")], mx_fallback_type="A"),
+    )
+    for bad in ["x@gmial.com", "x@mail.ry", "x@some-site.com"]:
+        r = client.post("/api/auth/register", json={"email": bad, "password": "password123"})
+        assert r.status_code == 422, bad
