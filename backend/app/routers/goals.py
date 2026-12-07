@@ -5,7 +5,8 @@ from sqlalchemy.orm import Session
 
 from ..database import get_db
 from ..deps import get_current_user
-from ..models import Goal, User
+from ..clock import today
+from ..models import Category, Expense, Goal, User
 from ..schemas import GoalCreate, GoalDeposit, GoalOut, GoalUpdate
 
 router = APIRouter(prefix="/api/goals", tags=["goals"])
@@ -77,9 +78,27 @@ def deposit(
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    """Пополняет цель. Можно положить больше, чем нужно: цель просто считается достигнутой."""
+    """Пополняет цель. Можно положить больше, чем нужно: цель просто считается достигнутой.
+    Пополнение записывается и в историю как расход в категории «Накопления»."""
     goal = _own_goal(db, user, goal_id)
     goal.saved_amount = Decimal(goal.saved_amount) + data.amount
+    savings = (
+        db.query(Category)
+        .filter(Category.user_id.is_(None), Category.name.in_(["Накопления", "Другое"]))
+        .order_by(Category.name != "Накопления")
+        .first()
+    )
+    if savings is not None:
+        db.add(
+            Expense(
+                user_id=user.id,
+                category_id=savings.id,
+                amount=data.amount,
+                type="expense",
+                note=f"Цель: {goal.title}",
+                spent_at=today(),
+            )
+        )
     db.commit()
     db.refresh(goal)
     return _out(goal)

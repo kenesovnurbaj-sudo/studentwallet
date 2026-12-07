@@ -116,3 +116,17 @@ def test_goals_are_private(client, auth_headers):
 
 def test_goals_require_login(client):
     assert client.get("/api/goals").status_code in (401, 403)
+
+
+def test_goal_deposit_appears_in_history(client, auth_headers):
+    goal = client.post("/api/goals", headers=auth_headers, json={"title": "Ноутбук", "target_amount": 100000}).json()
+    client.post(f"/api/goals/{goal['id']}/deposit", headers=auth_headers, json={"amount": 5000})
+    client.post(f"/api/goals/{goal['id']}/deposit", headers=auth_headers, json={"amount": 2500.5})
+    items = client.get("/api/expenses", headers=auth_headers).json()
+    assert sorted((e["amount"], e["note"], e["type"]) for e in items) == [
+        (2500.5, "Цель: Ноутбук", "expense"),
+        (5000, "Цель: Ноутбук", "expense"),
+    ]
+    cats = {c["id"]: c["name"] for c in client.get("/api/categories", headers=auth_headers).json()}
+    assert {cats[e["category_id"]] for e in items} == {"Накопления"}
+    assert float(client.get("/api/goals", headers=auth_headers).json()[0]["saved_amount"]) == 7500.5

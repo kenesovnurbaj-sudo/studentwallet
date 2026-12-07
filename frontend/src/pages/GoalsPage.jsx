@@ -5,7 +5,7 @@ import { daysWord, money, shortDate, todayISO } from '../format.js'
 
 // Цели накопления (US-13): создать цель, пополнять, видеть прогресс, изменить и удалить.
 export default function GoalsPage() {
-  const { toast } = useApp()
+  const { toast, notifyChanged } = useApp()
   const [goals, setGoals] = useState(null)
   const [error, setError] = useState('')
   const [formOpen, setFormOpen] = useState(false)
@@ -102,7 +102,8 @@ export default function GoalsPage() {
                   onRemove={() => remove(g)}
                   onDeposited={(updated) => {
                     setDepositId(null)
-                    toast(updated.achieved ? 'Цель достигнута! 🎉' : 'Цель пополнена')
+                    toast(updated.achieved ? 'Цель достигнута! 🎉' : 'Цель пополнена, запись добавлена в историю')
+                    notifyChanged() // история и бюджет учитывают пополнение
                     load()
                   }}
                   onError={setError}
