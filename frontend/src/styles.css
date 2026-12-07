@@ -883,12 +883,14 @@ body.no-scroll {
   color: var(--muted);
 }
 
-.row-sub.plus {
+.row-sub.plus,
+.row-sub .plus {
   color: var(--plus);
   font-weight: 500;
 }
 
-.row-sub.minus {
+.row-sub.minus,
+.row-sub .minus {
   color: var(--error-text);
   font-weight: 500;
 }
