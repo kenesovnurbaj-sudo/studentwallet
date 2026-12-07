@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { useApp } from '../components/AppContext.jsx'
 import { BudgetForm } from '../components/BudgetHero.jsx'
-import { CategoryCreator } from '../components/ExpenseForm.jsx'
+import { api } from '../api.js'
+import { CategoryCreator, ICONS } from '../components/ExpenseForm.jsx'
 import useMonthData from '../components/useMonthData.js'
 import { money, monthISO, monthTitle } from '../format.js'
 
@@ -71,13 +72,19 @@ export default function ProfilePage() {
         {ownCats.length === 0 ? (
           <p className="row-sub">Своих категорий пока нет.</p>
         ) : (
-          <div className="chips">
+          <ul className="cat-manage">
             {ownCats.map((c) => (
-              <span key={c.id} className="chip static">
-                <span aria-hidden="true">{c.icon || '•'}</span> {c.name}
-              </span>
+              <OwnCategory
+                key={c.id}
+                category={c}
+                onChanged={async (text) => {
+                  await reloadCategories()
+                  notifyChanged()
+                  toast(text)
+                }}
+              />
             ))}
-          </div>
+          </ul>
         )}
         {creating ? (
           <CategoryCreator
@@ -108,5 +115,110 @@ export default function ProfilePage() {
         Выйти из аккаунта
       </button>
     </>
+  )
+}
+
+// Строка своей категории: переименовать, сменить значок или удалить (траты уйдут в «Другое»)
+function OwnCategory({ category, onChanged }) {
+  const [editing, setEditing] = useState(false)
+  const [name, setName] = useState(category.name)
+  const [icon, setIcon] = useState(category.icon || ICONS[0])
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  async function save() {
+    if (!name.trim()) {
+      setError('Введите название категории')
+      return
+    }
+    setBusy(true)
+    setError('')
+    try {
+      await api.updateCategory(category.id, { name: name.trim(), icon })
+      setEditing(false)
+      await onChanged('Категория сохранена')
+    } catch (err) {
+      setError(err.message)
+    }
+    setBusy(false)
+  }
+
+  async function remove() {
+    const ok = window.confirm(
+      `Удалить категорию «${category.name}»? Её траты перейдут в «Другое», лимиты по ней будут удалены.`,
+    )
+    if (!ok) return
+    try {
+      await api.deleteCategory(category.id)
+      await onChanged('Категория удалена')
+    } catch (err) {
+      setError(err.message)
+    }
+  }
+
+  if (editing) {
+    return (
+      <li className="editing">
+        <div className="creator">
+          <div className="icon-pick" role="group" aria-label="Значок категории">
+            {[...new Set([icon, ...ICONS])].map((i) => (
+              <button
+                key={i}
+                type="button"
+                className={i === icon ? 'on' : ''}
+                aria-pressed={i === icon}
+                aria-label={`Значок ${i}`}
+                onClick={() => setIcon(i)}
+              >
+                {i}
+              </button>
+            ))}
+          </div>
+          <div className="row">
+            <input
+              className="creator-name"
+              autoFocus
+              value={name}
+              maxLength={60}
+              aria-label="Название категории"
+              onChange={(e) => setName(e.target.value)}
+            />
+            <button className="primary small" type="button" disabled={busy} onClick={save}>
+              {busy ? '…' : 'Сохранить'}
+            </button>
+            <button className="link" type="button" onClick={() => setEditing(false)}>
+              Отмена
+            </button>
+          </div>
+          {error && (
+            <p className="error" role="alert">
+              {error}
+            </p>
+          )}
+        </div>
+      </li>
+    )
+  }
+
+  return (
+    <li>
+      <span>
+        <span aria-hidden="true">{category.icon || '•'}</span> {category.name}
+        {error && (
+          <span className="error" role="alert">
+            {' '}
+            {error}
+          </span>
+        )}
+      </span>
+      <span className="goal-actions">
+        <button className="icon-btn" type="button" onClick={() => setEditing(true)} aria-label={`Изменить категорию «${category.name}»`} title="Изменить">
+          ✎
+        </button>
+        <button className="icon-btn" type="button" onClick={remove} aria-label={`Удалить категорию «${category.name}»`} title="Удалить">
+          ×
+        </button>
+      </span>
+    </li>
   )
 }

@@ -6,7 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from .database import Base, SessionLocal, engine
 from .migrations import ensure_expense_source_column, move_people_to_transfers, rename_default_categories_to_russian
-from .routers import admin, ai, assistant, auth, budgets, categories, expenses, friends, imports
+from .routers import admin, ai, assistant, auth, budgets, categories, expenses, friends, goals, imports
 from .seed import seed
 
 
@@ -38,6 +38,7 @@ app.include_router(categories.router)
 app.include_router(expenses.router)
 app.include_router(budgets.router)
 app.include_router(friends.router)
+app.include_router(goals.router)
 app.include_router(admin.router)
 app.include_router(assistant.router)
 app.include_router(ai.router)

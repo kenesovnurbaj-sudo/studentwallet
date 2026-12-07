@@ -7,6 +7,7 @@ import AuthPage from './pages/AuthPage.jsx'
 import HomePage from './pages/HomePage.jsx'
 import HistoryPage from './pages/HistoryPage.jsx'
 import AnalyticsPage from './pages/AnalyticsPage.jsx'
+import GoalsPage from './pages/GoalsPage.jsx'
 import FriendsPage from './pages/FriendsPage.jsx'
 import ProfilePage from './pages/ProfilePage.jsx'
 
@@ -45,6 +46,7 @@ export default function App() {
           <Route index element={<HomePage />} />
           <Route path="history" element={<HistoryPage />} />
           <Route path="analytics" element={<AnalyticsPage />} />
+          <Route path="goals" element={<GoalsPage />} />
           <Route path="friends" element={<FriendsPage />} />
           <Route path="profile" element={<ProfilePage />} />
           <Route path="*" element={<Navigate to="/" replace />} />

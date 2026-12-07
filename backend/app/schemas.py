@@ -90,6 +90,21 @@ class CategoryCreate(BaseModel):
         return value
 
 
+class CategoryUpdate(BaseModel):
+    name: str | None = Field(default=None, max_length=60)
+    icon: str | None = Field(default=None, max_length=16)
+
+    @field_validator("name")
+    @classmethod
+    def name_not_blank(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        value = " ".join(value.split())
+        if not value:
+            raise ValueError("Category name cannot be blank")
+        return value
+
+
 class CategoryOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -298,3 +313,56 @@ class MonthlyReport(BaseModel):
     has_previous: bool
     change_percent: float | None
     top_categories: list[MonthlyCategory]
+
+
+class GoalCreate(BaseModel):
+    title: str = Field(max_length=120)
+    target_amount: Money
+    deadline: date | None = None
+
+    @field_validator("title")
+    @classmethod
+    def title_not_blank(cls, value: str) -> str:
+        value = " ".join(value.split())
+        if not value:
+            raise ValueError("Goal title cannot be blank")
+        return value
+
+    @field_validator("deadline")
+    @classmethod
+    def deadline_not_past(cls, value: date | None) -> date | None:
+        if value is not None and value < today():
+            raise ValueError("Deadline cannot be in the past")
+        return value
+
+
+class GoalUpdate(BaseModel):
+    title: str | None = Field(default=None, max_length=120)
+    target_amount: Money | None = None
+    deadline: date | None = None  # передайте null, чтобы убрать срок
+
+    @field_validator("title")
+    @classmethod
+    def title_not_blank(cls, value: str | None) -> str | None:
+        if value is None:
+            return None
+        value = " ".join(value.split())
+        if not value:
+            raise ValueError("Goal title cannot be blank")
+        return value
+
+
+class GoalDeposit(BaseModel):
+    amount: Money
+
+
+class GoalOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    title: str
+    target_amount: Decimal
+    saved_amount: Decimal
+    deadline: date | None
+    percent: int = 0
+    achieved: bool = False

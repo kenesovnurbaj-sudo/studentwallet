@@ -68,3 +68,11 @@ export const UploadIcon = () => (
     <path d="M4 15v4h16v-4" />
   </svg>
 )
+
+export const GoalIcon = () => (
+  <svg {...base}>
+    <circle cx="12" cy="12" r="8.5" />
+    <circle cx="12" cy="12" r="4.5" />
+    <circle cx="12" cy="12" r="0.8" fill="currentColor" />
+  </svg>
+)

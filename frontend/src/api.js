@@ -49,6 +49,10 @@ const KNOWN_ERRORS = {
   'Expense not found': 'Запись не найдена. Обновите страницу',
   'Not your expense': 'Это чужая запись',
   'Category already exists': 'Такая категория уже есть',
+  'Category not found': 'Категория не найдена. Обновите страницу',
+  'Not your category': 'Стандартные и чужие категории менять нельзя',
+  'Goal not found': 'Цель не найдена. Обновите страницу',
+  'Not your goal': 'Это чужая цель',
 }
 
 // Понятный текст для ошибки проверки полей (422) по имени поля
@@ -59,6 +63,9 @@ const FIELD_ERRORS = {
   limit_amount: 'Лимит: больше нуля и не больше 2 знаков после запятой',
   participant_ids: 'Выберите участников',
   name: 'Введите название',
+  title: 'Введите название цели',
+  target_amount: 'Сумма цели: больше нуля, не больше 100 млн и не больше 2 знаков после запятой',
+  deadline: 'Срок не может быть в прошлом',
   spent_at: 'Дата не может быть в будущем',
 }
 
@@ -119,6 +126,14 @@ export const api = {
   me: () => request('/auth/me'),
   categories: () => request('/categories'),
   addCategory: (data) => request('/categories', { method: 'POST', body: data }),
+  updateCategory: (id, data) => request(`/categories/${id}`, { method: 'PUT', body: data }),
+  deleteCategory: (id) => request(`/categories/${id}`, { method: 'DELETE' }),
+  // Цели накопления
+  goals: () => request('/goals'),
+  addGoal: (data) => request('/goals', { method: 'POST', body: data }),
+  updateGoal: (id, data) => request(`/goals/${id}`, { method: 'PUT', body: data }),
+  depositGoal: (id, amount) => request(`/goals/${id}/deposit`, { method: 'POST', body: { amount } }),
+  deleteGoal: (id) => request(`/goals/${id}`, { method: 'DELETE' }),
   // params: { date_from, date_to, category_id } — пустые значения не отправляются
   expenses: (params = {}) => request(`/expenses${query(params)}`),
   addExpense: (data) => request('/expenses', { method: 'POST', body: data }),

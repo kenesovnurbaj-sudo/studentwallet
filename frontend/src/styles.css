@@ -294,7 +294,7 @@ button:disabled {
   bottom: 0;
   z-index: 20;
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(6, 1fr);
   padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
   background: var(--nav-bg);
   border-top: 1px solid var(--line);
@@ -1884,4 +1884,100 @@ body.no-scroll {
   .modal-backdrop {
     animation: none;
   }
+}
+
+
+/* Цели накопления */
+.goal-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.goal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.goal-title {
+  font-weight: 600;
+}
+
+.goal-sum {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  font-size: 0.92rem;
+}
+
+.goal-track {
+  height: 10px;
+  margin: 8px 0 6px;
+  border-radius: 5px;
+  background: var(--soft);
+  overflow: hidden;
+}
+
+.goal-fill {
+  height: 100%;
+  border-radius: 5px;
+  background: var(--accent);
+  transition: width 0.4s ease;
+}
+
+.goal-fill.done {
+  background: var(--ok);
+}
+
+.goal-meta {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  align-items: center;
+}
+
+.goal-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.goal-deposit {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.goal-deposit input {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Управление своими категориями в профиле */
+.cat-manage {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.cat-manage li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.cat-manage li:last-child {
+  border-bottom: 0;
+}
+
+.cat-manage li.editing {
+  display: block;
 }

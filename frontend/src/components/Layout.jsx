@@ -5,12 +5,13 @@ import Assistant from './Assistant.jsx'
 import ExpenseForm from './ExpenseForm.jsx'
 import Modal from './Modal.jsx'
 import ThemeToggle from './ThemeToggle.jsx'
-import { ChartIcon, ChatIcon, FriendsIcon, HistoryIcon, HomeIcon, PlusIcon, ProfileIcon } from './Icons.jsx'
+import { ChartIcon, ChatIcon, FriendsIcon, GoalIcon, HistoryIcon, HomeIcon, PlusIcon, ProfileIcon } from './Icons.jsx'
 
 const NAV = [
   { to: '/', label: 'Главная', Icon: HomeIcon, end: true },
   { to: '/history', label: 'История', Icon: HistoryIcon },
   { to: '/analytics', label: 'Аналитика', Icon: ChartIcon },
+  { to: '/goals', label: 'Цели', Icon: GoalIcon },
   { to: '/friends', label: 'Друзья', Icon: FriendsIcon },
   { to: '/profile', label: 'Профиль', Icon: ProfileIcon },
 ]
