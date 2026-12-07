@@ -6,6 +6,8 @@ import SharedExpenseForm from '../components/SharedExpenseForm.jsx'
 import { handle, money, shortDate } from '../format.js'
 
 const displayName = (u) => u.full_name || handle(u)
+// Вторая строка: @юзернейм, если сверху уже стоит имя (иначе юзернейм и так в заголовке)
+const handleLine = (u) => (u.full_name ? `${handle(u)} · ` : '')
 const initial = (u) => displayName(u).trim().charAt(0).toUpperCase()
 
 // Друзья: заявки, общие траты, баланс с каждым и «Рассчитались».
@@ -180,7 +182,7 @@ export default function FriendsPage() {
                   </span>
                   <span className="row-main">
                     <span className="row-title">{displayName(f.friend)}</span>
-                    <span className="row-sub">Заявка отправлена</span>
+                    <span className="row-sub">{handleLine(f.friend)}Заявка отправлена</span>
                   </span>
                   <button
                     className="link"
@@ -246,7 +248,10 @@ function BalanceRow({ item, onSettle, onRemove }) {
       </span>
       <span className="row-main">
         <span className="row-title">{displayName(friend)}</span>
-        <span className={`row-sub ${balance > 0 ? 'plus' : balance < 0 ? 'minus' : ''}`}>{text}</span>
+        <span className="row-sub">
+          {handleLine(friend)}
+          <span className={balance > 0 ? 'plus' : balance < 0 ? 'minus' : ''}>{text}</span>
+        </span>
       </span>
       {balance !== 0 ? (
         <button className="secondary small" type="button" onClick={onSettle}>
