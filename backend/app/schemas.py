@@ -190,6 +190,8 @@ class ExpenseOut(BaseModel):
     type: str
     note: str
     spent_at: date
+    # Не None, если трата разделена с друзьями (в amount тогда ваша доля)
+    shared_expense_id: int | None = None
 
 
 class BudgetSet(BaseModel):
@@ -323,6 +325,12 @@ class SharedPartOut(BaseModel):
     user_id: int
     share_amount: float
     settled: bool
+
+
+class SplitExpenseRequest(BaseModel):
+    """Разделить уже записанную трату поровну между вами и этими друзьями."""
+
+    participant_ids: list[int] = Field(min_length=1, max_length=19)
 
 
 class SharedExpenseOut(BaseModel):

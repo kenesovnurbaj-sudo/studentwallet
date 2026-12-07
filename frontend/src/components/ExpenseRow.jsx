@@ -14,6 +14,7 @@ export default function ExpenseRow({ item, category, showDate = false, actions =
         <span className="row-title">{item.note || catName}</span>
         <span className="row-sub">
           {catName}
+          {item.shared_expense_id && ' · разделено с друзьями'}
           {showDate && `, ${shortDate(item.spent_at)}`}
         </span>
       </span>

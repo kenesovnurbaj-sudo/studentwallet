@@ -25,7 +25,7 @@ export default function Layout() {
   function handleSaved(type) {
     app.closeAdd()
     app.notifyChanged()
-    app.toast(type === 'income' ? 'Доход добавлен' : 'Трата добавлена')
+    app.toast(type === 'income' ? 'Доход добавлен' : type === 'split' ? 'Трата добавлена и разделена с друзьями' : 'Трата добавлена')
   }
 
   return (

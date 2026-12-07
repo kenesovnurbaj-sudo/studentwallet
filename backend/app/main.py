@@ -7,6 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from .database import Base, SessionLocal, engine
 from .migrations import (
     backfill_usernames,
+    ensure_expense_shared_column,
     ensure_expense_source_column,
     ensure_user_username_column,
     move_people_to_transfers,
@@ -21,6 +22,7 @@ async def lifespan(app: FastAPI):
     Base.metadata.create_all(engine)
     ensure_expense_source_column(engine)
     ensure_user_username_column(engine)
+    ensure_expense_shared_column(engine)
     with SessionLocal() as db:
         rename_default_categories_to_russian(db)
         seed(db)

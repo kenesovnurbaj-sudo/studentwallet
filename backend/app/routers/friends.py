@@ -24,6 +24,7 @@ from ..schemas import (
     FriendUser,
     SharedExpenseCreate,
     SharedExpenseOut,
+    SplitExpenseRequest,
 )
 
 router = APIRouter(prefix="/api", tags=["friends"])
@@ -239,22 +240,66 @@ def create_shared_expense(
     shared = SharedExpense(
         payer_id=payer_id, created_by_id=me.id, amount=amount, note=data.note, spent_at=data.spent_at
     )
+    my_expense = None
     for uid, share in zip(participants, _split(amount, len(participants))):
         # Доля плательщика — не долг, она сразу «закрыта»
         shared.parts.append(SharedExpensePart(user_id=uid, share_amount=share, settled=uid == payer_id))
         if uid == me.id:
             # Своя доля попадает в обычные расходы
-            db.add(
-                Expense(
-                    user_id=me.id,
-                    category_id=data.category_id,
-                    amount=share,
-                    type="expense",
-                    note=data.note or "Общая трата",
-                    spent_at=data.spent_at,
-                )
+            my_expense = Expense(
+                user_id=me.id,
+                category_id=data.category_id,
+                amount=share,
+                type="expense",
+                note=data.note or "Общая трата",
+                spent_at=data.spent_at,
             )
+            db.add(my_expense)
     db.add(shared)
+    db.flush()
+    if my_expense is not None:
+        my_expense.shared_expense_id = shared.id
+    db.commit()
+    db.refresh(shared)
+    return shared
+
+
+@router.post("/expenses/{expense_id}/split", response_model=SharedExpenseOut, status_code=201)
+def split_expense(
+    expense_id: int,
+    data: SplitExpenseRequest,
+    me: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Делит свою уже записанную трату с друзьями: платили вы, сумма делится поровну.
+    В вашей трате остаётся только ваша доля, друзьям создаются долги."""
+    expense = db.get(Expense, expense_id)
+    if expense is None:
+        raise HTTPException(status_code=404, detail="Expense not found")
+    if expense.user_id != me.id:
+        raise HTTPException(status_code=403, detail="Not your expense")
+    if expense.type != "expense":
+        raise HTTPException(status_code=400, detail="Only expenses can be split")
+    if expense.shared_expense_id is not None:
+        raise HTTPException(status_code=409, detail="Expense already split")
+
+    friend_ids = list(dict.fromkeys(data.participant_ids))
+    friends = _friend_ids(db, me)
+    if me.id in friend_ids or any(uid not in friends for uid in friend_ids):
+        raise HTTPException(status_code=400, detail="Participants must be your friends")
+
+    total = Decimal(expense.amount).quantize(CENT, ROUND_HALF_UP)
+    participants = [me.id, *friend_ids]
+    shared = SharedExpense(
+        payer_id=me.id, created_by_id=me.id, amount=total, note=expense.note, spent_at=expense.spent_at
+    )
+    for uid, share in zip(participants, _split(total, len(participants))):
+        shared.parts.append(SharedExpensePart(user_id=uid, share_amount=share, settled=uid == me.id))
+        if uid == me.id:
+            expense.amount = share  # в расходах остаётся только ваша доля
+    db.add(shared)
+    db.flush()
+    expense.shared_expense_id = shared.id
     db.commit()
     db.refresh(shared)
     return shared

@@ -53,6 +53,8 @@ class Expense(Base):
     note: Mapped[str] = mapped_column(String(255), default="")
     spent_at: Mapped[date] = mapped_column(Date, default=date.today, index=True)
     source: Mapped[str] = mapped_column(String(10), default="web")  # web | import
+    # Если трата разделена с друзьями: ссылка на общую трату (своя доля лежит в amount)
+    shared_expense_id: Mapped[int | None] = mapped_column(ForeignKey("shared_expenses.id"), nullable=True)
 
     category: Mapped[Category] = relationship()
 

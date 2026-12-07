@@ -198,9 +198,9 @@ export default function ExpenseList({ expenses, categories, month, loading, onCh
                       <ExpenseForm
                         categories={categories}
                         initial={item}
-                        onSaved={() => {
+                        onSaved={(savedType) => {
                           setEditingId(null)
-                          onChanged('updated')
+                          onChanged('updated', savedType === 'split' ? 'Запись изменена и разделена с друзьями' : undefined)
                         }}
                         onCancel={() => setEditingId(null)}
                         onCategoryCreated={onCategoryCreated}

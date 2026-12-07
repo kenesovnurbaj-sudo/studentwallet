@@ -90,3 +90,13 @@ def backfill_usernames(db: Session) -> int:
     db.execute(text("CREATE UNIQUE INDEX IF NOT EXISTS ix_users_username ON users (username)"))
     db.commit()
     return given
+
+
+def ensure_expense_shared_column(engine: Engine) -> bool:
+    """В старых базах добавляет expenses.shared_expense_id. Возвращает True, если добавила."""
+    columns = {c["name"] for c in inspect(engine).get_columns("expenses")}
+    if "shared_expense_id" in columns:
+        return False
+    with engine.begin() as conn:
+        conn.execute(text("ALTER TABLE expenses ADD COLUMN shared_expense_id INTEGER"))
+    return True

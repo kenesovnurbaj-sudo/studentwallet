@@ -21,6 +21,8 @@ export class ApiError extends Error {
 const KNOWN_ERRORS = {
   'Invalid email or password': 'Неверный email или пароль',
   'Email domain does not exist': 'Такой почты не существует. Проверьте адрес и домен (например, gmail.com)',
+  'Expense already split': 'Эта трата уже разделена с друзьями',
+  'Only expenses can be split': 'Делить можно только расходы, не доходы',
   'Username already taken': 'Этот юзернейм уже занят. Попробуйте другой',
   'Email already registered': 'Этот email уже зарегистрирован. Попробуйте войти',
   'User is blocked': 'Аккаунт заблокирован администратором',
@@ -161,6 +163,8 @@ export const api = {
   sharedExpenses: () => request('/shared-expenses'),
   addSharedExpense: (data) => request('/shared-expenses', { method: 'POST', body: data }),
   // Массовая смена категории, импорт выписки, прогноз, ИИ
+  splitExpense: (id, participantIds) =>
+    request(`/expenses/${id}/split`, { method: 'POST', body: { participant_ids: participantIds } }),
   bulkCategory: (ids, categoryId) =>
     request('/expenses/bulk-category', { method: 'POST', body: { ids, category_id: categoryId } }),
   importKaspi: (file) => {

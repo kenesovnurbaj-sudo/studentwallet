@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { api } from '../api.js'
-import { todayISO } from '../format.js'
+import { handle, money, todayISO } from '../format.js'
+import { useApp } from './AppContext.jsx'
 
 // Форма новой записи или редактирования существующей.
 // initial: запись для редактирования (если нет — создаём новую).
@@ -14,6 +15,7 @@ export default function ExpenseForm({
   onCategoryCreated,
 }) {
   const editing = Boolean(initial)
+  const { user: me } = useApp()
   const [type, setType] = useState(initial ? initial.type : 'expense')
   const [amount, setAmount] = useState(initial ? String(initial.amount) : '')
   const [categoryId, setCategoryId] = useState(initial ? String(initial.category_id) : '')
@@ -26,6 +28,25 @@ export default function ExpenseForm({
   const [quickBusy, setQuickBusy] = useState(false)
   const [quickHint, setQuickHint] = useState('')
   const amountRef = useRef(null)
+  // «Разделить с другом»: друзья (null = ещё грузим) и выбранные для раздела
+  const [friendList, setFriendList] = useState(null)
+  const [splitWith, setSplitWith] = useState(() => new Set())
+  const alreadySplit = Boolean(initial && initial.shared_expense_id)
+
+  useEffect(() => {
+    api
+      .friends()
+      .then((rows) => setFriendList(rows.filter((f) => f.status === 'accepted').map((f) => f.friend)))
+      .catch(() => setFriendList([]))
+  }, [])
+
+  const toggleFriend = (id) =>
+    setSplitWith((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
 
   // «обед в столовой 2500» → сервер находит сумму, дату, тип и категорию и подставляет их в форму.
   // Сохраняет пользователь сам, кнопкой «Добавить».
@@ -73,8 +94,29 @@ export default function ExpenseForm({
     }
     setBusy(true)
     try {
+      const splitIds = type === 'expense' && !alreadySplit ? [...splitWith] : []
       if (editing) {
         await api.updateExpense(initial.id, data)
+        if (splitIds.length) {
+          await api.splitExpense(initial.id, splitIds)
+          onSaved('split')
+          return
+        }
+      } else if (splitIds.length) {
+        // Общая трата: платили вы, сумма делится поровну, ваша доля попадёт в расходы
+        await api.addSharedExpense({
+          amount: value,
+          note: data.note,
+          spent_at: date,
+          participant_ids: [me.id, ...splitIds],
+          category_id: data.category_id,
+        })
+        setAmount('')
+        setNote('')
+        setSplitWith(new Set())
+        amountRef.current?.focus()
+        onSaved('split')
+        return
       } else {
         await api.addExpense(data)
         setAmount('')
@@ -193,6 +235,47 @@ export default function ExpenseForm({
         </label>
       </div>
 
+      {type === 'expense' && (
+        <fieldset className="chips-field split-field">
+          <legend>Разделить с другом</legend>
+          {alreadySplit ? (
+            <p className="row-sub">Эта трата уже разделена с друзьями. В сумме показана ваша доля.</p>
+          ) : friendList === null ? (
+            <p className="row-sub">Загружаем друзей…</p>
+          ) : friendList.length === 0 ? (
+            <p className="row-sub">Друзей пока нет. Добавьте их на странице «Друзья».</p>
+          ) : (
+            <>
+              <div className="chips">
+                {friendList.map((f) => {
+                  const on = splitWith.has(f.id)
+                  return (
+                    <button
+                      key={f.id}
+                      type="button"
+                      className={`chip ${on ? 'on' : ''}`}
+                      aria-pressed={on}
+                      onClick={() => toggleFriend(f.id)}
+                    >
+                      {f.full_name || handle(f)}
+                    </button>
+                  )
+                })}
+              </div>
+              {splitWith.size > 0 && (
+                <p className="split-hint">
+                  {Number(String(amount).replace(',', '.')) > 0
+                    ? `Поровну на ${splitWith.size + 1} чел.: с каждого около ${money(
+                        Number(String(amount).replace(',', '.')) / (splitWith.size + 1),
+                      )}. Друзьям запишется долг, в ваших расходах останется ваша доля.`
+                    : 'Введите сумму: поделим поровну, друзьям запишется долг.'}
+                </p>
+              )}
+            </>
+          )}
+        </fieldset>
+      )}
+
       {error && (
         <p className="error" role="alert">
           {error}
@@ -201,7 +284,7 @@ export default function ExpenseForm({
 
       <div className="row">
         <button className="primary" type="submit" disabled={busy || !categoryId}>
-          {busy ? 'Сохраняем…' : editing ? 'Сохранить' : 'Добавить'}
+          {busy ? 'Сохраняем…' : splitWith.size > 0 && type === 'expense' && !alreadySplit ? 'Разделить и сохранить' : editing ? 'Сохранить' : 'Добавить'}
         </button>
         {onCancel && (
           <button className="link" type="button" onClick={onCancel}>

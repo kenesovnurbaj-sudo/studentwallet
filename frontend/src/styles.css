@@ -1983,3 +1983,14 @@ body.no-scroll {
 .cat-manage li.editing {
   display: block;
 }
+
+/* Разделить трату с другом */
+.split-field {
+  margin-top: 4px;
+}
+
+.split-hint {
+  margin: 8px 0 0;
+  font-size: 0.88rem;
+  color: var(--muted);
+}
