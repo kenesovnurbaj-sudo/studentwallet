@@ -7,7 +7,7 @@ import useMonthData from '../components/useMonthData.js'
 import { money, monthISO, monthTitle } from '../format.js'
 
 export default function ProfilePage() {
-  const { user, logout, categories, reloadCategories, notifyChanged, toast } = useApp()
+  const { user, updateUser, logout, categories, reloadCategories, notifyChanged, toast } = useApp()
   const month = monthISO()
   const { budgets, loading, error } = useMonthData(month, { budgets: true })
   const [editingBudget, setEditingBudget] = useState(false)
@@ -29,8 +29,19 @@ export default function ProfilePage() {
         </span>
         <span className="profile-who">
           <span className="profile-name">{user.full_name || 'Имя не указано'}</span>
-          <span className="row-sub">{user.email}</span>
+          <span className="row-sub">{user.username ? `@${user.username}` : 'Юзернейм не задан'} · {user.email}</span>
         </span>
+      </section>
+
+      <section className="card">
+        <h2>Юзернейм</h2>
+        <UsernameForm
+          current={user.username}
+          onSaved={(updated) => {
+            updateUser(updated)
+            toast('Юзернейм сохранён')
+          }}
+        />
       </section>
 
       <section className="card">
@@ -220,5 +231,53 @@ function OwnCategory({ category, onChanged }) {
         </button>
       </span>
     </li>
+  )
+}
+
+// Юзернейм вида @tututu: по нему друзья находят вас и можно входить в аккаунт
+function UsernameForm({ current, onSaved }) {
+  const [value, setValue] = useState(current ? `@${current}` : '')
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const unchanged = value.trim().replace(/^@/, '').toLowerCase() === (current || '')
+
+  async function submit(e) {
+    e.preventDefault()
+    setBusy(true)
+    setError('')
+    try {
+      onSaved(await api.updateUsername(value.trim()))
+    } catch (err) {
+      setError(err.message)
+    }
+    setBusy(false)
+  }
+
+  return (
+    <form className="add-friend" onSubmit={submit}>
+      <label className="grow">
+        <span className="sr-only">Юзернейм</span>
+        <input
+          required
+          value={value}
+          minLength={3}
+          maxLength={21}
+          pattern="@?[A-Za-z][A-Za-z0-9_]{2,19}"
+          title="3–20 символов: латиница, цифры и _, начинается с буквы"
+          onChange={(e) => setValue(e.target.value)}
+          autoCapitalize="none"
+          autoComplete="off"
+          placeholder="@tututu"
+        />
+      </label>
+      <button className="secondary" type="submit" disabled={busy || unchanged}>
+        {busy ? '…' : 'Сохранить'}
+      </button>
+      {error && (
+        <p className="error" role="alert">
+          {error}
+        </p>
+      )}
+    </form>
   )
 }

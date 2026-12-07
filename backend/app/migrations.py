@@ -4,7 +4,8 @@ from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
 
 from .importer import is_person
-from .models import AppMeta, Category, Expense, MerchantRule
+from .models import AppMeta, Category, Expense, MerchantRule, User
+from .usernames import generate as generate_username
 
 PEOPLE_TO_TRANSFERS = "people_to_transfers_v1"
 
@@ -66,3 +67,26 @@ def move_people_to_transfers(db: Session) -> int:
     db.add(AppMeta(key=PEOPLE_TO_TRANSFERS, value=str(changed)))
     db.commit()
     return changed
+
+
+def ensure_user_username_column(engine: Engine) -> bool:
+    """В старых базах добавляет users.username. Уникальный индекс создаётся после заполнения."""
+    columns = {c["name"] for c in inspect(engine).get_columns("users")}
+    if "username" in columns:
+        return False
+    with engine.begin() as conn:
+        conn.execute(text("ALTER TABLE users ADD COLUMN username VARCHAR(20)"))
+    return True
+
+
+def backfill_usernames(db: Session) -> int:
+    """Даёт юзернейм всем, у кого его нет (по началу email), и создаёт уникальный индекс. Возвращает число выданных."""
+    given = 0
+    for user in db.query(User).filter(User.username.is_(None)).order_by(User.id):
+        user.username = generate_username(db, user.email)
+        db.flush()
+        given += 1
+    db.commit()
+    db.execute(text("CREATE UNIQUE INDEX IF NOT EXISTS ix_users_username ON users (username)"))
+    db.commit()
+    return given

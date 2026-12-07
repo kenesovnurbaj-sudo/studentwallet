@@ -21,6 +21,7 @@ export class ApiError extends Error {
 const KNOWN_ERRORS = {
   'Invalid email or password': 'Неверный email или пароль',
   'Email domain does not exist': 'Такой почты не существует. Проверьте адрес и домен (например, gmail.com)',
+  'Username already taken': 'Этот юзернейм уже занят. Попробуйте другой',
   'Email already registered': 'Этот email уже зарегистрирован. Попробуйте войти',
   'User is blocked': 'Аккаунт заблокирован администратором',
   'Unknown category': 'Выбрана неизвестная категория',
@@ -64,6 +65,7 @@ const FIELD_ERRORS = {
   limit_amount: 'Лимит: больше нуля и не больше 2 знаков после запятой',
   participant_ids: 'Выберите участников',
   name: 'Введите название',
+  username: 'Юзернейм: 3–20 символов, латиница, цифры и _, начинается с буквы',
   title: 'Введите название цели',
   target_amount: 'Сумма цели: больше нуля, не больше 100 млн и не больше 2 знаков после запятой',
   deadline: 'Срок не может быть в прошлом',
@@ -126,6 +128,7 @@ export const api = {
   register: (data) => request('/auth/register', { method: 'POST', body: data, auth: false }),
   login: (data) => request('/auth/login', { method: 'POST', body: data, auth: false }),
   me: () => request('/auth/me'),
+  updateUsername: (username) => request('/auth/username', { method: 'PATCH', body: { username } }),
   categories: () => request('/categories'),
   addCategory: (data) => request('/categories', { method: 'POST', body: data }),
   updateCategory: (id, data) => request(`/categories/${id}`, { method: 'PUT', body: data }),
@@ -145,7 +148,12 @@ export const api = {
   setBudget: (data) => request('/budgets', { method: 'PUT', body: data }),
   // Друзья и общие траты
   friends: () => request('/friends'),
-  addFriend: (email) => request('/friends', { method: 'POST', body: { email } }),
+  // «@tututu» или просто «tututu» — юзернейм, всё с «@» внутри — email
+  addFriend: (who) =>
+    request('/friends', {
+      method: 'POST',
+      body: who.startsWith('@') || !who.includes('@') ? { username: who } : { email: who },
+    }),
   answerFriend: (id, status) => request(`/friends/${id}`, { method: 'PATCH', body: { status } }),
   removeFriend: (id) => request(`/friends/${id}`, { method: 'DELETE' }),
   balances: () => request('/friends/balances'),

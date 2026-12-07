@@ -40,7 +40,7 @@ export default function App() {
 
   return (
     // key: при входе другим пользователем всё состояние создаётся заново
-    <AppProvider key={user.id} user={user} onLogout={logout}>
+    <AppProvider key={user.id} user={user} onUserUpdate={setUser} onLogout={logout}>
       <Routes>
         <Route element={<Layout />}>
           <Route index element={<HomePage />} />

@@ -19,6 +19,8 @@ class User(Base):
 
     id: Mapped[int] = mapped_column(primary_key=True)
     email: Mapped[str] = mapped_column(String(255), unique=True, index=True)
+    # @юзернейм в нижнем регистре; у старых пользователей заполняется миграцией
+    username: Mapped[str | None] = mapped_column(String(20), unique=True, index=True, nullable=True)
     password_hash: Mapped[str] = mapped_column(String(255))
     full_name: Mapped[str] = mapped_column(String(120), default="")
     currency: Mapped[str] = mapped_column(String(8), default="KZT")

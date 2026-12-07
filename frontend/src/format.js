@@ -60,3 +60,6 @@ export function downloadCSV(filename, rows) {
   a.remove()
   URL.revokeObjectURL(url)
 }
+
+// Как показать человека под именем: «@tututu», а если юзернейма нет, то email
+export const handle = (u) => (u.username ? `@${u.username}` : u.email)

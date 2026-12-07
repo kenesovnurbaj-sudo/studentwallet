@@ -7,6 +7,7 @@ export default function AuthPage({ onAuth }) {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [fullName, setFullName] = useState('')
+  const [username, setUsername] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
@@ -18,7 +19,7 @@ export default function AuthPage({ onAuth }) {
     setBusy(true)
     try {
       if (isRegister) {
-        await api.register({ email, password, full_name: fullName })
+        await api.register({ email, password, full_name: fullName, username })
       }
       const { access_token } = await api.login({ email, password })
       setToken(access_token)
@@ -60,15 +61,34 @@ export default function AuthPage({ onAuth }) {
           </label>
         )}
 
+        {isRegister && (
+          <label>
+            Юзернейм
+            <input
+              required
+              value={username}
+              minLength={3}
+              maxLength={21}
+              pattern="@?[A-Za-z][A-Za-z0-9_]{2,19}"
+              title="3–20 символов: латиница, цифры и _, начинается с буквы"
+              onChange={(e) => setUsername(e.target.value)}
+              autoComplete="username"
+              autoCapitalize="none"
+              placeholder="@tututu"
+            />
+          </label>
+        )}
+
         <label>
-          Email
+          {isRegister ? 'Email' : 'Email или @юзернейм'}
           <input
-            type="email"
+            type={isRegister ? 'email' : 'text'}
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            autoComplete="email"
-            placeholder="name@example.com"
+            autoComplete={isRegister ? 'email' : 'username'}
+            autoCapitalize="none"
+            placeholder={isRegister ? 'name@example.com' : 'name@example.com или @tututu'}
           />
         </label>
 

@@ -8,7 +8,7 @@ const AppContext = createContext(null)
 
 export const useApp = () => useContext(AppContext)
 
-export function AppProvider({ user, onLogout, children }) {
+export function AppProvider({ user, onUserUpdate, onLogout, children }) {
   const [categories, setCategories] = useState([])
   const [categoriesError, setCategoriesError] = useState('')
   const [month, setMonth] = useState(monthISO())
@@ -41,6 +41,7 @@ export function AppProvider({ user, onLogout, children }) {
 
   const value = {
     user,
+    updateUser: onUserUpdate,
     logout: onLogout,
     categories,
     categoriesError,

@@ -3,9 +3,9 @@ import { api } from '../api.js'
 import { useApp } from '../components/AppContext.jsx'
 import Modal from '../components/Modal.jsx'
 import SharedExpenseForm from '../components/SharedExpenseForm.jsx'
-import { money, shortDate } from '../format.js'
+import { handle, money, shortDate } from '../format.js'
 
-const displayName = (u) => u.full_name || u.email
+const displayName = (u) => u.full_name || handle(u)
 const initial = (u) => displayName(u).trim().charAt(0).toUpperCase()
 
 // Друзья: заявки, общие траты, баланс с каждым и «Рассчитались».
@@ -99,7 +99,7 @@ export default function FriendsPage() {
                 </span>
                 <span className="row-main">
                   <span className="row-title">{displayName(f.friend)}</span>
-                  <span className="row-sub">{f.friend.email}</span>
+                  <span className="row-sub">{handle(f.friend)}</span>
                 </span>
                 <span className="row-buttons">
                   <button
@@ -140,7 +140,7 @@ export default function FriendsPage() {
         <h2>Мои друзья</h2>
         {friends.length === 0 ? (
           <p className="empty">
-            Добавьте друга по email: он должен быть зарегистрирован в StudentWallet. После того как он примет
+            Добавьте друга по @юзернейму или email: он должен быть зарегистрирован в StudentWallet. После того как он примет
             заявку, можно делить траты.
           </p>
         ) : (
@@ -294,7 +294,7 @@ function SharedRow({ item, meId, names }) {
 }
 
 function AddFriend({ onAdded }) {
-  const [email, setEmail] = useState('')
+  const [who, setWho] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
 
@@ -303,8 +303,8 @@ function AddFriend({ onAdded }) {
     setError('')
     setBusy(true)
     try {
-      const f = await api.addFriend(email.trim())
-      setEmail('')
+      const f = await api.addFriend(who.trim())
+      setWho('')
       onAdded(f)
     } catch (err) {
       setError(err.message)
@@ -316,14 +316,14 @@ function AddFriend({ onAdded }) {
   return (
     <form className="add-friend" onSubmit={submit}>
       <label className="grow">
-        <span className="sr-only">Email друга</span>
+        <span className="sr-only">Юзернейм или email друга</span>
         <input
-          type="email"
           required
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          placeholder="Email друга"
+          value={who}
+          onChange={(e) => setWho(e.target.value)}
+          placeholder="@юзернейм или email друга"
           autoComplete="off"
+          autoCapitalize="none"
         />
       </label>
       <button className="secondary" type="submit" disabled={busy}>

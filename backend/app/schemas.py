@@ -2,9 +2,10 @@ from datetime import date
 from decimal import Decimal
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, BeforeValidator, ConfigDict, EmailStr, Field, field_validator
+from pydantic import BaseModel, BeforeValidator, ConfigDict, EmailStr, Field, field_validator, model_validator
 
 from .clock import today
+from .usernames import USERNAME_RE, normalize as normalize_username
 from .security import BCRYPT_MAX_BYTES, password_too_long
 
 # Деньги: строго больше нуля, не больше 2 знаков после запятой и с верхней границей.
@@ -37,10 +38,28 @@ def _not_in_future(value: date | None) -> date | None:
     return value
 
 
+def _valid_username(value: str | None) -> str | None:
+    """'@Tututu' -> 'tututu'; пустое значение = не задано (выдадим из email)."""
+    if value is None:
+        return None
+    value = normalize_username(value)
+    if not value:
+        return None
+    if not USERNAME_RE.match(value):
+        raise ValueError("Username must be 3-20 characters: latin letters, digits and _, starting with a letter")
+    return value
+
+
 class UserCreate(BaseModel):
     email: EmailStr
     password: str = Field(min_length=8)
     full_name: str = Field(default="", max_length=120)
+    username: str | None = Field(default=None, max_length=40)
+
+    @field_validator("username")
+    @classmethod
+    def check_username(cls, value: str | None) -> str | None:
+        return _valid_username(value)
 
     @field_validator("password")
     @classmethod
@@ -60,13 +79,26 @@ class UserCreate(BaseModel):
 
 
 class LoginRequest(BaseModel):
-    email: EmailStr
+    email: str = Field(max_length=255)  # email или @юзернейм
     password: str
+
+
+class UsernameUpdate(BaseModel):
+    username: str = Field(max_length=40)
+
+    @field_validator("username")
+    @classmethod
+    def check_username(cls, value: str) -> str:
+        checked = _valid_username(value)
+        if checked is None:
+            raise ValueError("Username cannot be blank")
+        return checked
 
 
 class UserOut(BaseModel):
     id: int
     email: str
+    username: str | None = None
     full_name: str
     currency: str
     role: str
@@ -237,11 +269,23 @@ class ForecastOut(BaseModel):
 class FriendUser(BaseModel):
     id: int
     email: str
+    username: str | None = None
     full_name: str
 
 
 class FriendRequest(BaseModel):
-    email: EmailStr
+    """Друга ищем по email или по @юзернейму (хотя бы одно поле)."""
+
+    email: EmailStr | None = None
+    username: str | None = Field(default=None, max_length=40)
+
+    @model_validator(mode="after")
+    def need_one(self):
+        if self.username is not None:
+            self.username = normalize_username(self.username) or None
+        if self.email is None and self.username is None:
+            raise ValueError("Provide email or username")
+        return self
 
 
 class FriendshipUpdate(BaseModel):

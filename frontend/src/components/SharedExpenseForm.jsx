@@ -25,7 +25,7 @@ export default function SharedExpenseForm({ me, friends, categories, onSaved }) 
     if (friendPaid) setParticipants(new Set([me.id, payerId]))
   }, [friendPaid, payerId, me.id])
 
-  const people = [{ id: me.id, name: 'Я' }, ...friends.map((f) => ({ id: f.id, name: f.full_name || f.email }))]
+  const people = [{ id: me.id, name: 'Я' }, ...friends.map((f) => ({ id: f.id, name: f.full_name || (f.username ? `@${f.username}` : f.email) }))]
   const value = Number(String(amount).replace(',', '.'))
   const perPerson = value > 0 && participants.size ? value / participants.size : 0
   const iTakePart = participants.has(me.id)

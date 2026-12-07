@@ -35,7 +35,7 @@ CENT = Decimal("0.01")
 
 
 def _friend_user(user: User) -> FriendUser:
-    return FriendUser(id=user.id, email=user.email, full_name=user.full_name)
+    return FriendUser(id=user.id, email=user.email, username=user.username, full_name=user.full_name)
 
 
 def _other(f: Friendship, me: User) -> User:
@@ -117,8 +117,11 @@ def list_friends(me: User = Depends(get_current_user), db: Session = Depends(get
 
 @router.post("/friends", response_model=FriendshipOut, status_code=201)
 def add_friend(data: FriendRequest, me: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    """Отправить заявку по email. Если этот человек уже прислал заявку мне, она сразу принимается."""
-    other = db.query(User).filter(User.email == data.email.lower()).first()
+    """Отправить заявку по email или @юзернейму. Если этот человек уже прислал заявку мне, она сразу принимается."""
+    if data.username is not None:
+        other = db.query(User).filter(User.username == data.username).first()
+    else:
+        other = db.query(User).filter(User.email == data.email.lower()).first()
     if other is None:
         raise HTTPException(status_code=404, detail="User not found")
     if other.id == me.id:
