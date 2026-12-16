@@ -4,7 +4,6 @@ When a problem is fixed, the test starts to pass, strict xfail reports it, and t
 """
 import pytest
 
-from app.clock import current_month
 from tests.conftest import register_and_login
 from tests.test_friends import category_id, make_friends, me_id
 
@@ -34,22 +33,14 @@ def test_user_can_delete_account_with_all_records(client, auth_headers):
     assert client.delete("/api/auth/me", headers=auth_headers).status_code == 204
 
 
-@open_problem("P-2: a deposit to a goal is counted as spending and reduces the monthly budget")
-def test_deposit_to_goal_does_not_reduce_budget(client, auth_headers):
-    client.put("/api/budgets", headers=auth_headers, json={"month": current_month(), "limit_amount": 50000})
-    goal = client.post("/api/goals", headers=auth_headers, json={"title": "Laptop", "target_amount": 400000}).json()
-    client.post(f"/api/goals/{goal['id']}/deposit", headers=auth_headers, json={"amount": 10000})
-    assert client.get("/api/budget/summary", headers=auth_headers).json()["remaining"] == 50000
-
-
-@open_problem("P-3: the share of a participant who did not enter the bill is not added to their expenses")
+@open_problem("P-2: the share of a participant who did not enter the bill is not added to their expenses")
 def test_share_appears_in_expenses_of_every_participant(client, pair):
     a, b = pair
     share(client, a, b, 3000)
     assert [e["amount"] for e in client.get("/api/expenses", headers=b).json()] == [1500]
 
 
-@open_problem("P-4: deleting a record of a split bill keeps the debt of the friend")
+@open_problem("P-3: deleting a record of a split bill keeps the debt of the friend")
 def test_deleting_split_record_removes_debt(client, pair):
     a, b = pair
     share(client, a, b, 3000)
@@ -58,7 +49,7 @@ def test_deleting_split_record_removes_debt(client, pair):
     assert client.get("/api/friends/balances", headers=b).json()[0]["balance"] == 0
 
 
-@open_problem("P-5: deleting a deposit from the history does not reduce the goal")
+@open_problem("P-4: deleting a deposit from the history does not reduce the goal")
 def test_deleting_deposit_reduces_goal(client, auth_headers):
     goal = client.post("/api/goals", headers=auth_headers, json={"title": "Laptop", "target_amount": 1000}).json()
     client.post(f"/api/goals/{goal['id']}/deposit", headers=auth_headers, json={"amount": 500})

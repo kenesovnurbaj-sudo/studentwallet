@@ -8,7 +8,7 @@
 | Приёмочные тесты (Gherkin, браузер) | `tests/acceptance/` | см. ниже |
 | Скорость API | `tests/performance/` | `python tests/performance/measure.py` |
 
-`backend/tests/test_open_problems.py` описывает известные проблемы P-1…P-5. Пока они не исправлены, pytest показывает их как `xfailed`.
+`backend/tests/test_open_problems.py` описывает известные проблемы P-1…P-4. Пока они не исправлены, pytest показывает их как `xfailed`.
 Когда проблема исправлена, уберите у теста пометку `@open_problem`.
 
 ## Приёмочные тесты
