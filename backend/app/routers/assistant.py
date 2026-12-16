@@ -11,14 +11,13 @@ from typing import Literal
 import httpx
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
-from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from ..clock import today as clock_today
 from ..database import get_db
 from ..deps import get_current_user
 from ..models import Category, Expense, User
-from .budgets import _month_bounds, budget_summary
+from .budgets import _month_bounds, budget_summary, category_balances
 
 router = APIRouter(prefix="/api/assistant", tags=["assistant"])
 
@@ -31,9 +30,10 @@ RECENT_LIMIT = 15  # сколько последних операций пока
 
 SYSTEM_PROMPT = """Your name is WALL·E. You are a friendly personal-finance assistant for students in the StudentWallet app.
 If asked who you are, introduce yourself as WALL·E, a money helper inside this app. You are a program, not a person.
-Reply in the user's language: Russian by default, or English or Kazakh if the user writes in them. Keep answers short, warm and to the point, without hype.
+Always reply in the language of the user's last message: Russian by default, English or Kazakh only if the user writes in them. Keep answers short, warm and to the point, without hype.
 Help the user understand their spending, plan the budget and find where they can save.
 Use only the user's data below and take ready-made numbers from it; do not recalculate anything yourself. If the data is not enough, say so and do not invent numbers.
+For a question about a purchase, compare the price with the money remaining in the month and, if the purchase fits a category with a limit, with the money remaining in that category; say how much will be left after it. "Can spend per day" is a daily guide, not the money left.
 You do not add or change expenses yourself: if asked, explain how to do it in the app.
 Do not give legal or investment advice.
 
@@ -80,26 +80,22 @@ def build_context(db: Session, user: User) -> str:
     except HTTPException:
         lines.append(f"No budget is set for {month}.")
 
-    by_category = (
-        db.query(Category.name, func.sum(Expense.amount))
-        .join(Expense, Expense.category_id == Category.id)
-        .filter(
-            Expense.user_id == user.id,
-            Expense.type == "expense",
-            Expense.spent_at >= first_day,
-            Expense.spent_at <= last_day,
-        )
-        .group_by(Category.name)
-        .order_by(func.sum(Expense.amount).desc())
-        .all()
-    )
-    if by_category:
-        total = sum(float(t) for _, t in by_category)
+    # Траты и лимиты по категориям берём из той же функции, что и страница «Аналитика»,
+    # чтобы ассистент видел остаток каждой категории (US-8, QA-тест 8.1).
+    balances = category_balances(month=month, user=user, db=db)
+    if balances:
+        total = sum(b.spent for b in balances)
         lines.append(f"Total expenses this month: {total:g}.")
-        lines.append(
-            "Expenses this month by category (largest first): "
-            + ", ".join(f"{n}: {float(t):g} ({float(t) / total * 100:.0f}% of all expenses)" for n, t in by_category)
-        )
+        lines.append("Categories this month (largest spending first):")
+        for b in balances:
+            share = f", {b.spent / total * 100:.0f}% of all expenses" if total else ""
+            if b.limit is None:
+                lines.append(f"- {b.category}: spent {b.spent:g}{share}, no category limit")
+            else:
+                lines.append(
+                    f"- {b.category}: limit {b.limit:g}, spent {b.spent:g}{share}, "
+                    f"remaining in this category {b.remaining:g} ({b.percent_used}% used)"
+                )
     else:
         lines.append("There are no expenses this month yet.")
 
