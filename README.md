@@ -63,6 +63,8 @@ cd backend
 pytest
 ```
 
+Все виды тестов (frontend, приёмочные в браузере, скорость) и команды запуска: [tests/README.md](tests/README.md).
+
 ## Что уже готово
 
 Backend:
