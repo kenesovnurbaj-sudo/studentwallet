@@ -1,0 +1,43 @@
+name: QA
+
+on:
+  push:
+    paths: ["backend/**", "frontend/**", "tests/**", ".github/workflows/qa.yml"]
+  pull_request:
+    paths: ["backend/**", "frontend/**", "tests/**", ".github/workflows/qa.yml"]
+
+jobs:
+  acceptance:
+    runs-on: ubuntu-latest
+    env:
+      EMAIL_CHECK_DELIVERABILITY: "0"
+      DATABASE_URL: sqlite:///./acceptance.db
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install
+        run: |
+          pip install -r backend/requirements.txt -r tests/acceptance/requirements.txt
+          playwright install --with-deps chromium
+          npm ci --prefix frontend
+      - name: Frontend unit tests and build
+        working-directory: frontend
+        run: npm test && npm run build
+      - name: Start the application
+        run: |
+          (cd backend && nohup uvicorn app.main:app --port 8000 > ../api.log 2>&1 &)
+          (cd frontend && nohup npx vite preview --port 5173 --strictPort > ../web.log 2>&1 &)
+          for i in $(seq 30); do curl -sf http://localhost:5173/api/health && break; sleep 1; done
+      - name: Acceptance tests
+        working-directory: tests/acceptance
+        run: pytest --gherkin-terminal-reporter -vv
+      - name: Response time of the API
+        run: python tests/performance/measure.py
+      - name: Server logs
+        if: failure()
+        run: cat api.log web.log
