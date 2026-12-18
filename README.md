@@ -1,106 +1,140 @@
 # StudentWallet
 
-Учёт расходов студента: анализ трат, бюджет на месяц и общие траты с друзьями.
+StudentWallet is a web application that helps students control their monthly money. A student sets a budget for the month, records expenses and income, and the app shows one clear number: **how much can be spent today** without running out of money before the end of the month.
 
-Состав команды и роли: [TEAM.md](TEAM.md). Полный план проекта (требования, backlog, ER-диаграмма, спринты): [docs/StudentWallet_project_plan.md](docs/StudentWallet_project_plan.md).
+**Project 7, practice group 03P, SDU University, 2026**
 
-## Структура репозитория
+| | |
+|---|---|
+| Working system | http://142.93.163.218/ |
+| Video presentation | https://youtu.be/CAirjzQRgG0 |
+| Project documentation | [docs/Project 7 documentation - 03P.pdf](docs/Project%207%20documentation%20-%2003P.pdf) |
+| Team and roles | [TEAM.md](TEAM.md) |
+
+## Team
+
+| Member | Role |
+|---|---|
+| Nurbay Kengessov | Back end: FastAPI server, authentication, budget calculations, database |
+| Madina Abenova | Front end: React website, forms, dashboard, charts, history |
+| Yeskendir Yeraly | AI system: LLM chat assistant, AI budget distribution, expense categorization |
+| Yersultan Begzhan | QA and testing: test cases, QA test sheets, bug reports, regression testing |
+| Aliya Toregeldiyeva | ERD diagram, presentation, project report and documentation |
+
+## Main features
+
+The project covers 18 user stories (US-1 to US-18 in the documentation).
+
+- Registration and sign-in by email or @username, every user sees only own data
+- Monthly budget, remainder of the month and safe daily limit
+- Expenses and income with categories; editing, deleting, changing the category of several records
+- Quick input by phrase: "обед в столовой 2500" fills in the sum, the date and the category
+- AI budget plan: proposed limits by category that always add up exactly to the budget
+- WALL·E, an AI assistant that answers questions about the budget of the student
+- Analytics: spending by category and by day, forecast of the day when the money runs out
+- Category limits with warnings at 80% and 100%
+- Monthly reports with comparison to the previous month and the top 3 categories
+- Savings goals with progress
+- Friends and shared bills: exact split, balance with every friend, "Рассчитались"
+- Import of a Kaspi Gold statement (PDF in English) without duplicates
+- Export to CSV that opens correctly in Excel
+
+The interface is in Russian. It works on a computer and on a phone, with a light and a dark theme.
+
+## Technologies
+
+| Part | Technologies |
+|---|---|
+| Back end | Python, FastAPI, SQLAlchemy 2, Pydantic 2, SQLite, JWT, bcrypt |
+| Front end | React 18, Vite 5, React Router 6, CSS |
+| AI | Ollama with the local model qwen2.5:3b. No financial data is sent to commercial AI services. If the model is offline, rules replace it and the rest of the app works |
+| Testing | pytest, pytest-bdd (Gherkin), Playwright, Node.js test runner |
+| Deployment | Linux server, Nginx, systemd, GitHub Actions |
+
+## Architecture
 
 ```
-backend/     FastAPI + SQLAlchemy (REST API, БД, тесты)
-frontend/    React + Vite (веб-интерфейс, см. frontend/README.md)
-docs/        Документация и отчёты по спринтам
-design/      Макеты и wireframes
-postman/     Postman-коллекция
+Browser ──► Nginx :80 ──► static files of the React app
+                     └──► /api ──► FastAPI ──► SQLite
+                                      └──► Ollama (qwen2.5:3b) through an SSH tunnel
 ```
 
-## Запуск backend
+The ER diagram of the 12 tables is in [docs/erd/erd.png](docs/erd/erd.png). A test checks that it matches the real database.
 
-Нужен Python 3.10 или новее.
+## Repository structure
+
+```
+backend/     FastAPI application, business rules, database models, unit and API tests
+frontend/    React application (see frontend/README.md)
+tests/       acceptance tests in a real browser (Gherkin) and performance tests
+docs/        project documentation, user stories, ERD, QA results, progress report
+deploy/      server setup, Nginx configuration, SSH tunnel to the AI model
+.github/     GitHub Actions: tests run on every push
+```
+
+## Run locally
+
+Back end (Python 3.10 or newer):
 
 ```bash
 cd backend
 python -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
-
 uvicorn app.main:app --reload
 ```
 
-После запуска:
-- Swagger-документация и тестирование запросов: http://127.0.0.1:8000/docs
-- Проверка работы: http://127.0.0.1:8000/api/health
+API documentation: http://127.0.0.1:8000/docs
 
-При первом запуске создаётся файл `studentwallet.db` (SQLite), роли `student` и `admin` и девять стандартных категорий.
+Front end (Node.js 18 or newer), in a second terminal:
 
-При каждом запуске backend сам выполняет небольшие миграции (`app/migrations.py`): переименовывает стандартные категории в русские, если база создана английской версией, и добавляет недостающую колонку `expenses.source`. Данные при этом сохраняются.
+```bash
+cd frontend
+npm install
+npm run dev
+```
 
-### Переменные окружения (необязательно)
+Open http://localhost:5173. Requests to `/api` go to the back end automatically.
 
-| Переменная | Назначение |
+AI functions (optional): install [Ollama](https://ollama.com), run `ollama pull qwen2.5:3b`. Without Ollama everything except the AI answers works.
+
+### Environment variables (optional)
+
+| Variable | Purpose |
 |---|---|
-| `DATABASE_URL` | Адрес БД. По умолчанию SQLite. Для PostgreSQL: `postgresql+psycopg2://user:pass@localhost:5432/studentwallet` (потребуется `pip install psycopg2-binary`) |
-| `SECRET_KEY` | Ключ подписи JWT. Если не задан, при первом запуске генерируется случайный и сохраняется в `backend/.secret_key` (файл в .gitignore). На сервере задайте свой: `python -c "import secrets; print(secrets.token_urlsafe(64))"` |
-| `APP_UTC_OFFSET` | Часовой пояс для «сегодня» (проверка дат трат, текущий месяц). По умолчанию `5` (Казахстан) |
-| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Если заданы, при запуске создаётся администратор |
-| `OLLAMA_URL`, `OLLAMA_MODEL` | Где работает модель для WALL·E и быстрого ввода (по умолчанию `http://127.0.0.1:11434`, `qwen2.5:3b`). Без Ollama остальное приложение работает |
-| `CORS_ORIGINS` | Разрешённые адреса frontend через запятую (по умолчанию `http://localhost:5173`) |
+| `DATABASE_URL` | Database address. SQLite by default. PostgreSQL: `postgresql+psycopg2://user:pass@localhost:5432/studentwallet` |
+| `SECRET_KEY` | Key for signing JWT. If it is not set, a random key is created in `backend/.secret_key` (ignored by git) |
+| `APP_UTC_OFFSET` | Time zone for "today", `5` (Kazakhstan) by default |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Create an administrator at start |
+| `OLLAMA_URL`, `OLLAMA_MODEL` | Address and model of the AI, `http://127.0.0.1:11434` and `qwen2.5:3b` by default |
+| `CORS_ORIGINS` | Allowed front end addresses, `http://localhost:5173` by default |
 
-Пример создания администратора:
+Server deployment (Nginx, systemd, SSH tunnel to Ollama): [deploy/DEPLOY.md](deploy/DEPLOY.md), in Russian.
 
-```bash
-ADMIN_EMAIL=admin@example.com ADMIN_PASSWORD=ChangeMe123 uvicorn app.main:app --reload
-```
+## Testing
 
-## Развёртывание на сервере
-
-Пошаговая инструкция (Nginx, systemd, SSH-туннель до Ollama): [deploy/DEPLOY.md](deploy/DEPLOY.md).
-
-## Тесты
-
-```bash
-cd backend
-pytest
-```
-
-Все виды тестов (frontend, приёмочные в браузере, скорость) и команды запуска: [tests/README.md](tests/README.md).
-
-## Что уже готово
-
-Backend:
-- Регистрация, вход (JWT), профиль `/api/auth/me`
-- Роли `student` и `admin`, защита маршрутов
-- Категории: глобальные и личные
-- Траты и доходы: создание, список с фильтрами и `limit`, изменение, удаление (только своих)
-- Месячный бюджет (общий и по категориям) и `GET /api/budget/summary` (остаток, процент, дневной лимит)
-- Друзья: заявки по email, общие траты с делением поровну, баланс с каждым другом, «Рассчитались»
-- Админ: список пользователей, блокировка
-- ИИ-ассистент WALL·E: чат `POST /api/assistant/chat`, знает бюджет и траты пользователя, отвечает по-русски, работает на локальной модели через Ollama
-- Быстрый ввод фразой: `POST /api/ai/parse-expense` разбирает «обед в столовой 2500» в сумму, дату, тип и категорию (правила, а модель только если категорию правила не нашли)
-- ИИ-распределение бюджета: `GET /api/ai/budget-split` предлагает лимиты по категориям, `PUT /api/budgets/split` сохраняет их
-- Прогноз: `GET /api/budget/forecast` — средний расход в день, прогноз на конец месяца, дата, когда закончится бюджет, безопасный дневной лимит
-- Остаток по категориям: `GET /api/budget/categories`
-- Месячные отчёты: `GET /api/reports/monthly` — по завершённым месяцам бюджет, траты, экономия, изменение к прошлому месяцу и топ-3 категории (идея и первая версия — Мадина)
-- Проверки по итогам QA: пароль с буквой и цифрой, суммы до 2 знаков после запятой, без дат из будущего (время Казахстана), без дубликатов категорий; тесты запускаются в GitHub Actions при каждом push
-- Массовая смена категории: `POST /api/expenses/bulk-category`
-- Импорт выписки Kaspi Gold (PDF на английском): `POST /api/import/kaspi` (предпросмотр) и `POST /api/import/commit`; повторная загрузка не создаёт дубликатов
-
-Frontend: главная, история, аналитика, друзья, профиль. Подробно в [frontend/README.md](frontend/README.md).
-
-## Что дальше
-
-См. таблицу спринтов в плане проекта. Все истории бэклога (US-1…US-16) реализованы. Админская часть из объёма проекта исключена.
-
-## Проверка запросов вручную (curl)
+| Tests | Result on 16.12.2026 |
+|---|---|
+| Back end unit and API tests | 151 passed, coverage 95% |
+| Front end unit tests | 5 passed |
+| Acceptance tests in Chromium | 36 passed |
+| QA test cases (20) | 17 passed, 1 partly passed (8.2), 2 failed (8.1, 10.2) |
+| Performance | p95 below 500 ms for all measured requests |
+| Usability tests (2 participants) | average SUS score 80 of 100 |
 
 ```bash
-curl -X POST http://127.0.0.1:8000/api/auth/register \
-  -H "Content-Type: application/json" \
-  -d '{"email":"me@example.com","password":"password123","full_name":"Me"}'
-
-curl -X POST http://127.0.0.1:8000/api/auth/login \
-  -H "Content-Type: application/json" \
-  -d '{"email":"me@example.com","password":"password123"}'
+cd backend && pytest
 ```
 
-Полученный `access_token` подставляйте в заголовок `Authorization: Bearer <токен>`.
+All test types and commands: [tests/README.md](tests/README.md). QA results and the mapping of story numbers: [docs/qa/README.md](docs/qa/README.md).
+
+`backend/tests/test_open_problems.py` describes 4 known open problems (P-1 to P-4). They are shown as `xfailed` until they are fixed.
+
+## Known open problems
+
+The full list (P-1 to P-11) and the maintenance plan are in sections 7.5 and 8 of the documentation. The most important:
+
+- A user cannot delete the account (QA test 10.2)
+- The answers of the AI assistant are not always stable (QA tests 8.1 and 8.2)
+- A Kaspi statement in Russian is not read, only the English version (found in the usability test)
+- Sign-in attempts are not limited, and the site works without HTTPS
