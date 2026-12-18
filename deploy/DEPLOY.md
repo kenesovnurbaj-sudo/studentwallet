@@ -19,7 +19,7 @@ curl -fsSLO https://raw.githubusercontent.com/kenesovnurbaj-sudo/studentwallet/<
 bash setup-server.sh <ветка>
 ```
 
-Пока изменения не влиты в `main`, вместо `<ветка>` подставьте `feature/frontend-sprint-3`.
+Вместо `<ветка>` подставьте `main` (итоговая версия; `feature/frontend-sprint-3` содержит то же самое).
 Скрипт ставит Nginx и Python-окружение, создаёт сервис `studentwallet` и файл настроек `/etc/studentwallet.env` (со случайным `SECRET_KEY`).
 
 ## 2. Сборка frontend на вашем компьютере
